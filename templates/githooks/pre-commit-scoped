@@ -61,8 +61,11 @@ wait_jobs() { # wait_jobs <phase-label>
 }
 
 # --- Area filters (edit per repo) ---------------------------------------------
-py_changed=$(changed '\.py$')
-ts_changed=$(changed '\.(ts|tsx)$')
+# Shared inputs every leg can read — manifests, lockfiles, lint/type configs, the
+# hooks themselves — force every area, or a config-only commit runs no checks.
+shared_changed=$(changed '(^|/)(package\.json|pnpm-lock\.yaml|package-lock\.json|yarn\.lock|pyproject\.toml|uv\.lock|poetry\.lock|tsconfig[^/]*\.json|eslint\.config\.[cm]?js|ruff\.toml|mypy\.ini|pyrightconfig\.json|Makefile|makefile)$|^\.githooks/')
+py_changed=$(changed '\.py$')$shared_changed
+ts_changed=$(changed '\.(ts|tsx)$')$shared_changed
 
 # --- Phase 1: fast lint/format (parallel) -------------------------------------
 echo "pre-commit: phase 1 (lint)"

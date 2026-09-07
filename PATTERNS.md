@@ -42,6 +42,7 @@ The taxonomy is a discipline, not a library: realize it as a shared package wher
 
 When a multi-toolchain monorepo's full gate is too slow for every commit, scope the pre-commit instead of abandoning it: detect which areas the staged paths touch, run only the relevant legs, parallelize independent legs within phases (fast lint before slow typecheck), and print per-leg timings with a slowest-leg callout so gate cost stays visible and attributable.
 `templates/githooks/pre-commit-scoped` is the generic harness — the filters and job lists are per-repo config at the top; the timing and job machinery is reusable.
+Shared inputs — manifests, lockfiles, lint and type configs, the hooks themselves — must force every area: a filter keyed only on source extensions runs nothing for exactly the commits most likely to break the gate.
 CI still runs the full gate: scoping trades a little local coverage for speed, never CI coverage.
 A typical shape is three phases — lint, typecheck, generated-artifact refresh — across two toolchains.
 

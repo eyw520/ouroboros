@@ -281,3 +281,23 @@ out=$(./doctor.sh "$tmp/cb") || fail "doctor FAILed on over-budget docs (budget 
 echo "$out" | grep -q 'always-loaded docs over context budget' || fail "doctor did not warn on over-budget docs"
 
 echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap"
+
+# --- pre-commit-scoped: shared inputs force every area -------------------------
+# A source change runs only its own area; a manifest change runs all of them,
+# because every leg can read it.
+git init -q "$tmp/sc"
+mkdir -p "$tmp/sc/.githooks"
+cp templates/githooks/pre-commit-scoped "$tmp/sc/.githooks/pre-commit"
+chmod +x "$tmp/sc/.githooks/pre-commit"
+printf 'lint-check-python:\n\t@echo py >> ran.log\nlint-check-ts:\n\t@echo ts >> ran.log\ntypecheck-python:\n\t@echo py >> ran.log\ntypecheck-ts:\n\t@echo ts >> ran.log\n' > "$tmp/sc/Makefile"
+printf 'x = 1\n' > "$tmp/sc/a.py"
+git -C "$tmp/sc" add a.py
+(cd "$tmp/sc" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "scoped: python-only run failed"
+grep -q py "$tmp/sc/ran.log" || fail "scoped: a python-only change skipped the python legs"
+grep -q ts "$tmp/sc/ran.log" && fail "scoped: a python-only change ran the ts legs"
+git -C "$tmp/sc" reset -q
+rm -f "$tmp/sc/ran.log"
+printf '{}\n' > "$tmp/sc/package.json"
+git -C "$tmp/sc" add package.json
+(cd "$tmp/sc" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "scoped: manifest-only run failed"
+if ! grep -q py "$tmp/sc/ran.log" || ! grep -q ts "$tmp/sc/ran.log"; then fail "scoped: a manifest change did not run every area"; fi
