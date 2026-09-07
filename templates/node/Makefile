@@ -2,6 +2,7 @@
 # Every leg must cache: eslint --cache, prettier --cache (on check AND write),
 # tsc --incremental (set "incremental": true in tsconfig; gitignore *.tsbuildinfo),
 # cspell --cache. A warm no-change gate should cost seconds.
+# lint runs eslint with --max-warnings 0: a warning that never fails never gets fixed.
 .PHONY: check lint types test fmt hooks dev
 
 # The gate — run all of it before declaring work done.

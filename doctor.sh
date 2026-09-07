@@ -292,6 +292,17 @@ else
   printf '%s\n' "$cs_out" | grep 'comment block$' | head -5 | sed 's/^/      /'
 fi
 
+# --- ESLint strictness ---------------------------------------------------------
+for pj in "$target"/package.json "$target"/*/package.json; do
+  [ -f "$pj" ] || continue
+  lint_line=$(grep -E '"lint": *"[^"]*eslint' "$pj") || continue
+  rel=${pj#"$target"/}
+  case "$lint_line" in
+    *--max-warnings*) pass "$rel lint runs eslint with --max-warnings" ;;
+    *) warn "$rel lint runs eslint without --max-warnings 0 — a warning that never fails never gets fixed" ;;
+  esac
+done
+
 # --- Vercel ignore step --------------------------------------------------------
 for vj in $(git -C "$target" ls-files -- 'vercel.json' '*/vercel.json' 2>/dev/null); do
   grep -q '"ignoreCommand"' "$target/$vj" || continue

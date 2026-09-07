@@ -329,3 +329,17 @@ echo "$out" | grep -q 'diffs HEAD^' || fail "doctor missed a HEAD^ Vercel ignore
 cp templates/vercel/vercel.json "$tmp/vc/app/vercel.json"
 out=$(./doctor.sh "$tmp/vc" || true)
 echo "$out" | grep -q 'diffs against the last deployment' || fail "doctor did not pass the template Vercel ignore step"
+
+# --- doctor: eslint without --max-warnings 0 is flagged, root and one level down -
+git init -q "$tmp/nd"
+./init.sh -l node "$tmp/nd" > /dev/null || fail "init.sh (node) errored"
+printf '{"scripts":{"lint":"eslint ."}}\n' > "$tmp/nd/package.json"
+out=$(./doctor.sh "$tmp/nd" || true)
+echo "$out" | grep -q 'without --max-warnings' || fail "doctor missed a lenient eslint lint script"
+printf '{"scripts":{"lint":"eslint --max-warnings 0 ."}}\n' > "$tmp/nd/package.json"
+out=$(./doctor.sh "$tmp/nd" || true)
+echo "$out" | grep -q 'without --max-warnings' && fail "doctor flagged a strict eslint lint script"
+mkdir -p "$tmp/nd/web"
+printf '{"scripts":{"lint":"eslint ."}}\n' > "$tmp/nd/web/package.json"
+out=$(./doctor.sh "$tmp/nd" || true)
+echo "$out" | grep -q 'web/package.json lint runs eslint without' || fail "doctor missed a lenient eslint script one level down"
