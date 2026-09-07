@@ -301,3 +301,31 @@ printf '{}\n' > "$tmp/sc/package.json"
 git -C "$tmp/sc" add package.json
 (cd "$tmp/sc" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "scoped: manifest-only run failed"
 if ! grep -q py "$tmp/sc/ran.log" || ! grep -q ts "$tmp/sc/ran.log"; then fail "scoped: a manifest change did not run every area"; fi
+
+# --- vercel ignore step: exit 0 skips, 1 builds --------------------------------
+# A missing or unknown previous sha must build, a docs-only range must skip, and
+# a multi-commit push whose earlier commit touched the root must build.
+cmd=$(sed -n 's/.*"ignoreCommand": *"\(.*\)".*/\1/p' templates/vercel/vercel.json | sed 's/\\"/"/g')
+[ -n "$cmd" ] || fail "vercel: no ignoreCommand in the template"
+git init -q "$tmp/vc"
+mkdir -p "$tmp/vc/app"
+vc_commit() { git -C "$tmp/vc" add . && git -C "$tmp/vc" -c user.email=t@t.test -c user.name=t commit -q -m "$1" && git -C "$tmp/vc" rev-parse HEAD; }
+vc_ignore() { (cd "$tmp/vc/app" && VERCEL_GIT_PREVIOUS_SHA="$1" VERCEL_GIT_COMMIT_SHA="$2" sh -c "$cmd" > /dev/null 2>&1); }
+printf 'a\n' > "$tmp/vc/app/f"
+printf 'r\n' > "$tmp/vc/README"
+one=$(vc_commit 'feat: One.')
+printf 'b\n' > "$tmp/vc/app/f"
+two=$(vc_commit 'feat: Two.')
+printf 'r2\n' > "$tmp/vc/README"
+three=$(vc_commit 'feat: Three.')
+vc_ignore "" "$three" && fail "vercel: first deploy (no previous sha) was skipped"
+vc_ignore deadbeef "$three" && fail "vercel: unknown previous sha was skipped"
+vc_ignore "$two" "$three" || fail "vercel: a docs-only range was built"
+vc_ignore "$one" "$three" && fail "vercel: a multi-commit push touching app/ was skipped"
+printf '{"ignoreCommand":"git diff --quiet HEAD^ HEAD -- ."}\n' > "$tmp/vc/app/vercel.json"
+git -C "$tmp/vc" add app/vercel.json
+out=$(./doctor.sh "$tmp/vc" || true)
+echo "$out" | grep -q 'diffs HEAD^' || fail "doctor missed a HEAD^ Vercel ignore step"
+cp templates/vercel/vercel.json "$tmp/vc/app/vercel.json"
+out=$(./doctor.sh "$tmp/vc" || true)
+echo "$out" | grep -q 'diffs against the last deployment' || fail "doctor did not pass the template Vercel ignore step"

@@ -73,6 +73,13 @@ Skips are printed one line per unit, never silent; deleting the memo forces a fu
 Skip when units are not hermetic (a gate that probes live services can break with no content change — a cached pass would hide it until CI) or when every unit is already seconds.
 Proof: a warm no-change gate drops from minutes to seconds, and the skip lines enumerate exactly which units were trusted; composes with the tree-hash pre-commit cache, which only helps identical whole trees.
 
+## Scoped deploys for monorepos on Vercel
+
+When one repo holds several deployable directories, give each its own Vercel project rooted at that directory and let an Ignored Build Step cancel builds that no change reached — a cancelled build does not count against the deployment quota that scoped development otherwise exhausts.
+Diff against the last successful deployment, never `HEAD^`: Vercel deploys the pushed head, so a parent-commit diff misses every earlier commit in the same push and silently skips a build that should have run.
+`templates/vercel/vercel.json` is the shape — build when `VERCEL_GIT_PREVIOUS_SHA` is unset (first deploy) or absent from the clone, otherwise skip only when `git diff <previous> <commit> -- .` is quiet; widen the pathspec to every shared package the build reads, or the skip lies.
+Vercel exposes `VERCEL_GIT_PREVIOUS_SHA` only once an Ignored Build Step is configured, so an empty value on the first run is expected rather than a misconfiguration.
+
 ## The env contract
 
 A service-shaped repo declares its configuration as a committed `.env.example` documenting every variable; the real env file is gitignored, and the secret scan keeps it that way.

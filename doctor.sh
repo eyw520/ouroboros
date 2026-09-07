@@ -292,6 +292,16 @@ else
   printf '%s\n' "$cs_out" | grep 'comment block$' | head -5 | sed 's/^/      /'
 fi
 
+# --- Vercel ignore step --------------------------------------------------------
+for vj in $(git -C "$target" ls-files -- 'vercel.json' '*/vercel.json' 2>/dev/null); do
+  grep -q '"ignoreCommand"' "$target/$vj" || continue
+  if grep -q 'HEAD^' "$target/$vj"; then
+    warn "$vj ignoreCommand diffs HEAD^, which misses earlier commits in a multi-commit push — diff VERCEL_GIT_PREVIOUS_SHA (templates/vercel/vercel.json)"
+  else
+    pass "$vj ignoreCommand diffs against the last deployment"
+  fi
+done
+
 # --- Config suggestion from history ------------------------------------------
 if [ "$(git -C "$target" rev-list --count HEAD 2>/dev/null || echo 0)" -gt 0 ]; then
   echo "== type(scope) histogram, last 100 subjects (derive -t/-s for init.sh from this) =="
