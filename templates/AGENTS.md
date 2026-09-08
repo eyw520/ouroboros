@@ -19,7 +19,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - `make fmt` auto-fixes what the gate would flag.
 - `make dev` once on a fresh clone: installs dependencies and wires the git hooks; dormant until then.
 - The pre-commit hook runs the secret scan and the gate, cached by tree hash; `--no-verify` is for emergencies — CI still runs the gate.
-- The gate is incremental: every tool that can cache, caches. A warm no-change gate should cost seconds; treat a slow warm gate as a defect.
+- The gate is incremental: every tool whose cache cannot pass a failing check caches (eslint, tsc, cspell); Prettier runs uncached because its cache has cleared unformatted files that a cold CI then rejected. A warm no-change gate should cost seconds; treat a slow warm gate as a defect.
 - Where CI exists, it runs exactly `make check` — local and CI cannot drift.
 
 ## Commit messages

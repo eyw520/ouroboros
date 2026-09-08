@@ -280,7 +280,6 @@ i=0; while [ "$i" -lt 200 ]; do printf 'Filler sentence number %s for the contex
 out=$(./doctor.sh "$tmp/cb") || fail "doctor FAILed on over-budget docs (budget should only WARN)"
 echo "$out" | grep -q 'always-loaded docs over context budget' || fail "doctor did not warn on over-budget docs"
 
-echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap"
 
 # --- pre-commit-scoped: shared inputs force every area -------------------------
 # A source change runs only its own area; a manifest change runs all of them,
@@ -343,3 +342,13 @@ mkdir -p "$tmp/nd/web"
 printf '{"scripts":{"lint":"eslint ."}}\n' > "$tmp/nd/web/package.json"
 out=$(./doctor.sh "$tmp/nd" || true)
 echo "$out" | grep -q 'web/package.json lint runs eslint without' || fail "doctor missed a lenient eslint script one level down"
+
+# --- doctor: prettier --cache in a format script is flagged ---------------------
+printf '{"scripts":{"lint":"eslint --max-warnings 0 .","format:check":"prettier --check --cache ."}}\n' > "$tmp/nd/package.json"
+out=$(./doctor.sh "$tmp/nd" || true)
+echo "$out" | grep -q 'prettier with --cache' || fail "doctor missed a cached prettier check"
+printf '{"scripts":{"lint":"eslint --max-warnings 0 .","format:check":"prettier --check ."}}\n' > "$tmp/nd/package.json"
+out=$(./doctor.sh "$tmp/nd" || true)
+echo "$out" | grep -q 'prettier with --cache' && fail "doctor flagged an uncached prettier check"
+
+echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap"

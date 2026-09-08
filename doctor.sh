@@ -303,6 +303,14 @@ for pj in "$target"/package.json "$target"/*/package.json; do
   esac
 done
 
+# --- Prettier cache ------------------------------------------------------------
+for pj in "$target"/package.json "$target"/*/package.json; do
+  [ -f "$pj" ] || continue
+  if grep -qE '"format(:check)?": *"[^"]*prettier[^"]*--cache' "$pj"; then
+    warn "${pj#"$target"/} runs prettier with --cache, whose stale entries can pass a failing check (DECISIONS.md has the recipe)"
+  fi
+done
+
 # --- Vercel ignore step --------------------------------------------------------
 for vj in $(git -C "$target" ls-files -- 'vercel.json' '*/vercel.json' 2>/dev/null); do
   grep -q '"ignoreCommand"' "$target/$vj" || continue

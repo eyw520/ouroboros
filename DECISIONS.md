@@ -21,3 +21,11 @@ Migrate:
 Verdict: git hooks live in a committed `.githooks/` wired via `core.hooksPath`, never husky.
 Why: zero dependencies, works in non-node repos, no package.json coupling, and the hooks are plain scripts the doctor can parse and replay (`types=`/`scopes=` are machine-readable).
 Migrate: install the canonical hooks (`init.sh` or `/adopt`), port any custom hook logic into them, wire `core.hooksPath .githooks` (the `hooks` make verb), then delete `.husky/`, the husky dependency, and its `prepare` script.
+
+## Uncached Prettier in the gate (2026-09-07)
+
+Prettier's `--cache` can hold a stale "clean" verdict: a repo's local `make check` and pre-commit stayed green for eight consecutive commits while a cold CI rejected two unformatted files, and `--write --cache` had skipped the same files for the same reason.
+Prettier was idempotent on those files, so the cache was wrong, not the formatter; and Prettier deletes its cache on any uncached run, which hides the evidence.
+A check leg that can return a false pass breaks the rule that local and CI cannot drift, for a saving of about a second.
+Verdict: `prettier --check .` and `prettier --write .` without `--cache`; eslint, tsc, and cspell keep theirs.
+Recipe: `sed -i.bak -E 's/(prettier --(check|write))( --cache)?/\1/' package.json && rm package.json.bak`, then `make check` cold.
