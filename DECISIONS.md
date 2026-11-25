@@ -4,6 +4,18 @@ The tooling verdicts behind the templates: what the standard prescribes, why, an
 `doctor.sh` warns on superseded tooling; `/adopt` applies migrations; `/harvest` records a new verdict when a better convention proves out in the wild.
 One entry per verdict, newest first — a verdict without a migration recipe is not done.
 
+## Commits run the tests the change reaches (2026-11-25)
+
+Verdict: the pre-commit gate runs `make check-staged` — lint and types in full, and only the tests the staged change reaches, selected by `pytest-testmon` — while CI runs the whole of `make check`.
+Why: a suite admitted one test at a time grows with every commit, so a hook that runs all of it costs more each week until people reach for `--no-verify`, which drops the secret scan too; selection keeps the per-commit cost proportional to the change, not to the repo's age.
+Selection by recorded coverage beats selection by import graph for the common case, since an edit inside one function reruns only the tests that executed it; a shared input (manifest, lockfile, pytest config, `conftest.py`, the policy plugin) runs everything, because no coverage record sees it.
+The trade is local only: a test that reads a file without importing it is invisible to the selector, and CI's full run catches it.
+Migrate:
+1. `uv add --dev pytest-testmon` and gitignore `.testmondata`.
+2. Copy the `check-staged`, `test-staged` and `budget` targets and the `SHARED_INPUTS` line from `templates/python/Makefile`, adding any repo file every test reads.
+3. Re-stamp `.githooks/pre-commit` (it prefers `check-staged` when the Makefile defines it).
+4. Run `make test-staged` once to build the coverage database, then edit one source function and confirm only its tests run.
+
 ## uv over poetry (2026-07-19)
 
 Verdict: Python dependency management is `uv`; `poetry` is superseded.

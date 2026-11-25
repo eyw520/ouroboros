@@ -73,8 +73,17 @@ tell the user why) when the repo is:
   the repo's gate is a script, wrap it (`check: ./tests/run.sh`).
 - CI: `.github/workflows/gate.yml` = toolchain setup + `make check`, nothing
   else — only when the repo has a GitHub remote.
+- Testing policy: the stamp installs `.claude/skills/testing/SKILL.md`, and
+  `-l python` installs `tests/testing_policy.py` (plus `pytest.ini` where no
+  pytest config exists — otherwise add `-p testing_policy` and
+  `pythonpath = tests` to the existing one). Rename test modules to their layer
+  suffix as a pure `git mv` commit of its own, list every module still lacking
+  opening strings in `BACKFILL`, and add `check-staged`/`test-staged`/`budget`
+  with `pytest-testmon` (DECISIONS.md has the recipe). Never write opening
+  strings in bulk to empty `BACKFILL`: a `Catches:` line is a judgment per test,
+  and a test with no catch to name is a deletion candidate, not a docstring gap.
 - Shape-specific extras: consult `PATTERNS.md` (verify skill, zone guard,
-  billable-test markers, the doctor verb, status taxonomy, runbooks) and offer
+  tests outside the gate, the doctor verb, status taxonomy, runbooks) and offer
   the ones the repo's shape calls for — they are opt-in, not part of the stamp.
 
 ## Phase 5 — Verify the gate (where CI bugs actually hide)
@@ -99,8 +108,10 @@ Fresh-checkout pitfalls that pass locally and fail in CI — probe each:
 
 A pre-existing red gate: fix it as its **own** commit(s) *before* the adoption
 commit, so every commit lands gate-green. Large pre-existing debt (dozens of
-type errors): don't absorb it — scope CI down (`make check` without
-`typecheck`), leave a comment naming the debt, and report it.
+type errors): don't absorb it — where the check can carry a shrinking allowlist
+(PATTERNS.md), list the offenders so new code is held from day one; otherwise
+scope CI down (`make check` without `typecheck`), leave a comment naming the
+debt, and report it.
 
 ## Phase 6 — Commit
 

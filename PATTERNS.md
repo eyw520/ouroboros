@@ -17,10 +17,22 @@ For repos where agents co-author durable state alongside code: declare which dir
 Copy `templates/zones/guard_zones.py` to `.claude/hooks/` and `templates/zones/settings.json` to `.claude/settings.json`; configure `GUARDED_ZONES`, `ROOT_MARKERS`, and `MESSAGE` at the top.
 Document the zone table in CLAUDE.md — ownership lives in the tree, the guard just enforces it.
 
-## Billable tests behind a marker
+## Tests outside the gate, by layer
 
-Tests that hit paid, external, or infrastructure-dependent services live behind an explicit pytest marker, excluded by default (`-m "not live"`, `-m "not integration"`, `--strict-markers`), so the full suite runs fearlessly locally and in CI.
-`templates/python/pytest.ini` is the config — but it is not auto-installed: pytest.ini silently overrides `[tool.pytest]` in pyproject.toml, so add it only where no pytest config exists yet.
+Tests that hit paid, external or infrastructure-dependent services, and tests that sweep whole suites or long inputs, live in `_live` and `_sweep` modules that the stamped plugin leaves out of every run unless `-m live` or `-m sweep` asks for them, so the gate runs fearlessly and stays fast.
+The exclusion lives in the plugin rather than in `-m` in `addopts`, because a marker expression there switches off testmon's selection.
+`templates/python/pytest.ini` is stamped only where no pytest config exists, since pytest.ini silently overrides `[tool.pytest]` in pyproject.toml; a repo with its own config adds `-p testing_policy` and `pythonpath = tests` to it by hand.
+Proof: `pytest -q` reports the sweep and live tests as deselected, and `-m sweep` runs only them.
+Each sweep leaves one gate test of its contract at the smallest size, or the gate stops guarding that contract between sweeps.
+
+## The shrinking allowlist
+
+When a new enforcement lands in a repo that already breaks it, list the existing offenders in a set beside the check and fail when a listed entry comes clean, so the list can only shrink and the rule binds every new file from day one.
+It beats both alternatives: a backfill-first adoption never lands, and scoping the check down hides new violations among old ones.
+The check also fails on a listed entry that no longer exists, so renames and deletions cannot leave dead exemptions behind.
+`BACKFILL` in `templates/python/tests/testing_policy.py` is the reference shape.
+Skip when the offenders are few enough to fix in the adoption commit itself.
+Proof: the doctor or the check prints the backlog count, and it only falls.
 
 ## The doctor verb
 
@@ -48,10 +60,9 @@ A typical shape is three phases — lint, typecheck, generated-artifact refresh 
 
 ## Fast gates for slow suites
 
-When the test leg dominates a gate that runs per commit, two opt-in accelerators exist beyond the standard caches; both trade a little trust for a lot of time, so keep CI running the full uncached gate either way.
-Both are candidates, not verdicts: trial one against the repo's own suite and promote it to DECISIONS.md only once it proves out.
-`pytest-testmon` runs only the tests whose covered code changed — right for suites in the minutes, wrong for suites already under a minute (overhead eats the win).
-`dmypy` (the mypy daemon) makes warm typechecks near-instant, but misbehaves with some plugin-heavy configs — verify against the repo's plugins before adopting.
+Per-commit test selection is the standard (`make check-staged`, see DECISIONS.md); beyond it, one opt-in accelerator trades a little trust for time, so keep CI running the full uncached gate either way.
+`dmypy` (the mypy daemon) makes warm typechecks near-instant, but misbehaves with some plugin-heavy configs — verify against the repo's plugins before adopting, and fall back to `mypy` when the daemon itself fails (exit 2) rather than reporting a type error.
+When a repo's tests read data, prompts or templates that coverage cannot see, extend `SHARED_INPUTS` in the Makefile rather than abandoning selection.
 The gate-result cache in the pre-commit hook already makes identical-tree reruns free; these are for when the tree genuinely changed.
 
 ## Parallel test suites
@@ -62,7 +73,7 @@ Shared-state tests are grouped, not abandoned: a module-level `pytestmark = pyte
 Register `xdist_group(name)` in the markers list (with `--strict-markers`) so a typo'd group fails loudly instead of silently degrouping.
 Resist adding a separate serial lane: grouping makes "cannot parallelize" a per-resource property instead of a suite property, so one command still runs everything.
 Proof: a `--durations=0` variant target names the slow tests; the parallel and serial runs must report identical pass/skip counts (a diverging count is a hidden ordering dependency), and a CPU-bound suite in the minutes should drop to tens of seconds on laptop-class cores.
-Composes with the other gate accelerators — the tree-hash cache (free), testmon (run less), this (run wider), dmypy (stay warm) — they stack.
+Composes with the other gate accelerators — the tree-hash cache (free), `check-staged` (run less), this (run wider), dmypy (stay warm) — they stack.
 
 ## The fingerprint cache for fan-out gates
 
