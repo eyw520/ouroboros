@@ -21,7 +21,7 @@ git init -q "$tmp/repo"
 for f in .githooks/commit-msg .githooks/pre-commit .githooks/secret-scan \
          .githooks/comment-scan AGENTS.md CLAUDE.md .editorconfig Makefile \
          ruff.toml mypy.ini pyrightconfig.json .python-version \
-         .github/workflows/gate.yml; do
+         .github/workflows/gate.yml .claude/skills/testing/SKILL.md; do
   [ -f "$tmp/repo/$f" ] || fail "stamp missing $f"
 done
 [ -x "$tmp/repo/.githooks/pre-commit" ] || fail "pre-commit not executable"

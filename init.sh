@@ -73,6 +73,7 @@ chmod +x "$target/.githooks/pre-commit" "$target/.githooks/secret-scan" "$target
 install "$tpl/AGENTS.md" "AGENTS.md"
 install "$tpl/CLAUDE.md" "CLAUDE.md"
 install "$tpl/editorconfig" ".editorconfig"
+install "$tpl/skills/testing/SKILL.md" ".claude/skills/testing/SKILL.md"
 
 case "$lang" in
   python)
