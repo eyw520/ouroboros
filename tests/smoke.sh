@@ -415,4 +415,43 @@ else
   echo "SKIP  testing policy: uv not installed, so pytest cannot run the stamped plugin"
 fi
 
+# --- doctor: the testing policy -----------------------------------------------
+# A fresh python stamp with a conforming test reads clean; a module without a layer,
+# a pinned digest and a missing scoped gate each WARN, never FAIL. A plugin whose
+# only change is its BACKFILL set reads current, and a stale one re-stamps keeping it.
+git init -q "$tmp/dt"
+./init.sh -l python "$tmp/dt" > /dev/null || fail "init.sh errored on dt"
+printf 'def test_a():\n    """Input: a. Output: b.\n    Catches: c."""\n' > "$tmp/dt/tests/test_a_unit.py"
+git -C "$tmp/dt" add -A
+out=$(./doctor.sh "$tmp/dt") || fail "doctor FAILed on a fresh python stamp"
+echo "$out" | grep -q 'testing skill matches the current template' || fail "doctor did not pass the stamped testing skill"
+echo "$out" | grep -q 'pytest loads the testing policy plugin' || fail "doctor did not see the stamped plugin wired"
+echo "$out" | grep -q 'every test module names its layer' || fail "doctor did not pass suffixed test modules"
+echo "$out" | grep -qE 'check-staged missing|budget missing' && fail "doctor flagged verbs the python Makefile stamps"
+printf 'def test_b():\n    """Input: a. Output: b.\n    Catches: c."""\n    assert "%s"\n' "$(printf '3f9a0c1b2d4e5f60')" > "$tmp/dt/tests/test_b.py"
+printf 'def test_c():\n    """Input: a. Output: b.\n    Catches: c."""\n    assert digest() == "%s"\n' "$(printf '3f9a0c1b2d4e5f6071')" > "$tmp/dt/tests/test_c_unit.py"
+printf 'def test_d():\n    """Input: a. Output: b.\n    Catches: c."""\n    assert n == "%s"\n' "$(printf '12345678901234567890')" > "$tmp/dt/tests/test_d_unit.py"
+printf 'check:\n\t@true\n' > "$tmp/dt/Makefile"
+git -C "$tmp/dt" add -A
+out=$(./doctor.sh "$tmp/dt") || fail "doctor FAILed on testing-policy drift (it must only WARN)"
+echo "$out" | grep -q '1 test module(s) name no layer' || fail "doctor missed a test module without a layer"
+echo "$out" | grep -A2 'pin a digest' | grep -q 'test_c_unit.py' || fail "doctor missed a pinned digest"
+echo "$out" | grep -A3 'pin a digest' | grep -q 'test_d_unit.py' && fail "doctor read an all-digit literal as a digest"
+echo "$out" | grep -q 'check-staged missing' || fail "doctor missed a Makefile without check-staged"
+sed 's/^BACKFILL: set\[str\] = set()/BACKFILL: set[str] = {\
+    "tests\/test_a_unit.py",\
+}/' templates/python/tests/testing_policy.py > "$tmp/dt/tests/testing_policy.py"
+out=$(./doctor.sh "$tmp/dt") || fail "doctor errored on a backfilled plugin"
+echo "$out" | grep -q 'testing_policy.py matches the current template (BACKFILL aside)' || fail "doctor read a BACKFILL list as drift"
+echo "$out" | grep -q '1 test module(s) still on BACKFILL' || fail "doctor did not count the BACKFILL backlog"
+old_p=$(git rev-list HEAD -- templates/python/tests/testing_policy.py | tail -1)
+if [ -n "$old_p" ] && ! git cat-file blob "$old_p:templates/python/tests/testing_policy.py" | cmp -s - templates/python/tests/testing_policy.py; then
+  git cat-file blob "$old_p:templates/python/tests/testing_policy.py" | sed 's/^BACKFILL: set\[str\] = set()/BACKFILL: set[str] = {"tests\/test_a_unit.py"}/' > "$tmp/dt/tests/testing_policy.py"
+  printf '%s\n' "$tmp/dt" > "$tmp/fleet2.txt"
+  FLEET_FILE="$tmp/fleet2.txt" ./fleet.sh | grep -q 'stale: testing-policy' || fail "fleet missed a stale testing policy"
+  FLEET_FILE="$tmp/fleet2.txt" ./fleet.sh stamp > /dev/null || fail "fleet stamp errored on the testing policy"
+  grep -q '"tests/test_a_unit.py"' "$tmp/dt/tests/testing_policy.py" || fail "fleet stamp lost the BACKFILL set"
+  ./doctor.sh "$tmp/dt" | grep -q 'matches the current template (BACKFILL aside)' || fail "re-stamped plugin still reads as drift"
+fi
+
 echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap"

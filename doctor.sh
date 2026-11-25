@@ -23,8 +23,12 @@ fail() { echo "FAIL  $1"; fails=$((fails + 1)); }
 # or DIVERGED (matches no version ever shipped — deliberate; reconcile by hand).
 # Judged against this repo's own git history so targets carry no version
 # markers; a shallow or history-less copy of this repo degrades stale to diverged.
-norm_copy() { # $1 = strip: drop per-repo config lines; anything else: pass through
-  if [ "$1" = strip ]; then grep -v -e '^types="' -e '^scopes="'; else cat; fi
+norm_copy() { # $1 = strip: drop per-repo config lines; backfill: drop the BACKFILL set; anything else: pass through
+  case "$1" in
+    strip) grep -v -e '^types="' -e '^scopes="' ;;
+    backfill) awk '/^BACKFILL: / { skip = ($0 !~ /(set\(\)|\})$/); next } skip { skip = ($0 !~ /^\}/); next } { print }' ;;
+    *) cat ;;
+  esac
 }
 block_in() { # $1 appears as a contiguous block inside $2?
   awk 'FNR==NR { t[++n]=$0; next } { tgt[++m]=$0 }
@@ -219,6 +223,62 @@ if [ -n "$mk" ]; then
   fi
 else
   warn "no Makefile — map the verb contract onto the repo's toolchain (templates/python|node/Makefile)"
+fi
+
+# --- Testing policy ------------------------------------------------------------
+# The testing skill is stamped everywhere; the pytest plugin, its layer suffixes,
+# and the scoped pre-commit apply wherever python tests exist.
+skill="$target/.claude/skills/testing/SKILL.md"
+if [ -f "$skill" ]; then
+  case "$(template_status "$skill" "templates/skills/testing/SKILL.md")" in
+    current) pass "testing skill matches the current template" ;;
+    stale)   warn "testing-skill is a stale template copy — re-stamp from the template" ;;
+    *)       warn "testing-skill diverged from every shipped template version — repo specifics belong in AGENTS.md" ;;
+  esac
+else
+  warn "no .claude/skills/testing/SKILL.md — agents choose tests without the admission bar (init.sh installs it)"
+fi
+
+pytests=$(git -C "$target" ls-files | grep -E '(^|/)test_[^/]*\.py$' || true)
+if [ -n "$pytests" ]; then
+  plugin="$target/tests/testing_policy.py"
+  if [ -f "$plugin" ]; then
+    case "$(template_status "$plugin" "templates/python/tests/testing_policy.py" backfill)" in
+      current) pass "tests/testing_policy.py matches the current template (BACKFILL aside)" ;;
+      stale)   warn "testing-policy is a stale template copy (BACKFILL aside) — re-stamp from the template" ;;
+      *)       warn "testing-policy diverged from every shipped template version — deliberate? reconcile by hand" ;;
+    esac
+    backlog=$(awk '/^BACKFILL: / { on = ($0 !~ /(set\(\)|\})$/); next } on && /^\}/ { on = 0 } on' "$plugin" | grep -c '"' || true)
+    [ "$backlog" -gt 0 ] && echo "INFO  $backlog test module(s) still on BACKFILL, awaiting their opening strings"
+    if grep -qs 'testing_policy' "$target/pytest.ini" "$target/pyproject.toml" "$target/setup.cfg" \
+         "$target/tox.ini" "$target/conftest.py" "$target/tests/conftest.py"; then
+      pass "pytest loads the testing policy plugin"
+    else
+      warn "tests/testing_policy.py exists but no pytest config loads it (addopts = -p testing_policy, pythonpath = tests)"
+    fi
+  else
+    warn "python tests but no tests/testing_policy.py — layers, opening strings and the time budget go unenforced (init.sh -l python installs it)"
+  fi
+  loose=$(printf '%s\n' "$pytests" | grep -vE '_(unit|integration|feature|sweep|live)\.py$' || true)
+  if [ -n "$loose" ]; then
+    warn "$(printf '%s\n' "$loose" | grep -c .) test module(s) name no layer (_unit, _integration, _feature, _sweep, _live) (first 5):"
+    printf '%s\n' "$loose" | head -5 | sed 's/^/      /'
+  else
+    pass "every test module names its layer"
+  fi
+  pins=$(printf '%s\n' "$pytests" | grep -E '_unit\.py$' | while IFS= read -r f; do
+    grep -oE "[\"'][0-9a-f]{16,}[\"']" "$target/$f" 2>/dev/null | grep -q '[a-f]' && printf '%s\n' "$f"
+  done)
+  if [ -n "$pins" ]; then
+    warn "unit tests pin a digest of output — assert a property instead, keep digests in a sweep (first 5):"
+    printf '%s\n' "$pins" | head -5 | sed 's/^/      /'
+  fi
+  if [ -n "$mk" ] && ! grep -qE '^check-staged:' "$mk"; then
+    warn "make check-staged missing — every commit runs the whole suite instead of the tests the change reaches"
+  fi
+  if [ -n "$mk" ] && ! grep -qE '^budget:' "$mk"; then
+    warn "make budget missing — no cold per-test time cap (pytest --budget 5 -p no:cacheprovider)"
+  fi
 fi
 
 # --- Lockfile freshness --------------------------------------------------------

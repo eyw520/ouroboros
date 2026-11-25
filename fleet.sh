@@ -84,8 +84,17 @@ drift() { # $1 = doctor output, $2 = stale|diverged
     stale) m='is a stale template copy' ;;
     *) m='diverged' ;;
   esac
-  printf '%s\n' "$1" | sed -nE "s/^WARN  (hook|pre-commit|secret-scan|AGENTS\.md) $m.*/\1/p" \
+  printf '%s\n' "$1" | sed -nE "s/^WARN  (hook|pre-commit|secret-scan|AGENTS\.md|testing-skill|testing-policy) $m.*/\1/p" \
     | sed 's/^hook$/commit-msg/'
+}
+
+# The plugin's BACKFILL set is per-repo state: re-stamp the template around it.
+restamp_policy() { # $1 = repo path
+  rp_tmp=$(mktemp)
+  awk 'FNR==NR { if (/^BACKFILL: /) { on = 1 } if (on) keep = keep $0 "\n"; if (on && (/(set\(\)|\})$/ || /^\}/)) on = 0; next }
+    /^BACKFILL: / { printf "%s", keep; skip = ($0 !~ /(set\(\)|\})$/); next }
+    skip { skip = ($0 !~ /^\}/); next } { print }' "$1/tests/testing_policy.py" "$tpl/python/tests/testing_policy.py" > "$rp_tmp"
+  mv "$rp_tmp" "$1/tests/testing_policy.py"
 }
 
 bad=0
@@ -114,6 +123,10 @@ while IFS= read -r repo; do
           chmod +x "$repo/.githooks/$f" ;;
         AGENTS.md)
           splice_agents "$repo" || f="AGENTS.md(SPLICE-FAILED-reconcile-by-hand)" ;;
+        testing-skill)
+          cp "$tpl/skills/testing/SKILL.md" "$repo/.claude/skills/testing/SKILL.md" ;;
+        testing-policy)
+          restamp_policy "$repo" ;;
       esac
       stamped="$stamped $f"
     done < "$scratch"
