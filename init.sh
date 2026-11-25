@@ -81,6 +81,18 @@ case "$lang" in
     install "$tpl/python/ruff.toml" "ruff.toml"
     install "$tpl/python/mypy.ini" "mypy.ini"
     install "$tpl/python/pyrightconfig.json" "pyrightconfig.json"
+    install "$tpl/python/tests/testing_policy.py" "tests/testing_policy.py"
+    # pytest.ini silently overrides a [tool.pytest] or [pytest] section elsewhere, so it is
+    # stamped only where no pytest config exists; an existing one takes the plugin line by hand.
+    if [ -f "$target/pytest.ini" ] \
+       || grep -qs '^\[tool\.pytest' "$target/pyproject.toml" \
+       || grep -qs '^\[pytest\]' "$target/tox.ini" \
+       || grep -qs '^\[tool:pytest\]' "$target/setup.cfg"; then
+      [ -f "$target/pytest.ini" ] \
+        || echo "kept       existing pytest config (add 'addopts = -p testing_policy' and 'pythonpath = tests' to it)"
+    else
+      install "$tpl/python/pytest.ini" "pytest.ini"
+    fi
     ;;
   node)
     install "$tpl/node/Makefile" "Makefile"

@@ -1,10 +1,16 @@
 # Dev workflow. `make dev` once after cloning; `make check` before every commit.
 # ruff and mypy cache incrementally by default (.ruff_cache/.mypy_cache —
 # gitignore them, never disable them): a warm no-change gate should cost seconds.
-.PHONY: check lint types test fmt hooks dev
+.PHONY: check check-staged lint types test test-staged budget fmt hooks dev
+
+# Files every test can read without importing: a staged change to one runs the whole suite.
+SHARED_INPUTS := ^(pyproject\.toml|uv\.lock|\.python-version|pytest\.ini|Makefile|.*conftest\.py|tests/testing_policy\.py)$$
 
 # The gate — run all of it before declaring work done.
 check: lint types test
+
+# The pre-commit gate: lint and types in full (each caches), and only the tests the staged change can reach.
+check-staged: lint types test-staged
 
 lint:
 	uv run ruff check .
@@ -15,6 +21,18 @@ types:
 
 test:
 	uv run pytest -q
+
+# Only the tests a change can reach: pytest-testmon selects by the code each test last ran (`uv add --dev
+# pytest-testmon` and gitignore `.testmondata` once the suite is slow enough to matter); without it, everything runs.
+test-staged:
+	@if git diff --cached --name-only | grep -qE '$(SHARED_INPUTS)'; then \
+	  echo "test-staged: a shared input changed; running every test"; $(MAKE) test; \
+	elif uv run python -c 'import testmon' 2>/dev/null; then uv run pytest -q --testmon; \
+	else echo "test-staged: pytest-testmon not installed; running every test"; $(MAKE) test; fi
+
+# Every test within five seconds of setup and call, measured cold, so warm caches do not hide what a test costs.
+budget:
+	uv run pytest -q -p no:cacheprovider --budget 5
 
 # Auto-fix what the gate would flag: import order, style, formatting.
 fmt:

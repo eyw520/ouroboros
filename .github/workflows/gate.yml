@@ -25,5 +25,8 @@ jobs:
           curl -sSL https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz | tar -xJ
           sudo install shellcheck-v0.11.0/shellcheck /usr/local/bin/shellcheck
 
+      # The smoke suite runs the stamped pytest plugin through uv, which fetches pytest and ruff on demand.
+      - uses: astral-sh/setup-uv@v5
+
       # The gate is defined once, in the Makefile — CI just runs it.
       - run: make check

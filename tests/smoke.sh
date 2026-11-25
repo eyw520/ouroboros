@@ -366,4 +366,53 @@ printf '{"scripts":{"lint":"eslint --max-warnings 0 .","format:check":"prettier 
 out=$(./doctor.sh "$tmp/nd" || true)
 echo "$out" | grep -q 'prettier with --cache' && fail "doctor flagged an uncached prettier check"
 
+# --- testing policy: the stamped plugin holds tests to their layer and opening -------
+# Needs pytest, which uv supplies without touching the machine; skipped with a reason when uv is absent.
+if command -v uv > /dev/null 2>&1; then
+  git init -q "$tmp/tp"
+  ./init.sh -l python "$tmp/tp" > /dev/null || fail "init.sh (python) errored on tp"
+  [ -f "$tmp/tp/pytest.ini" ] || fail "testing policy: pytest.ini not stamped where no pytest config existed"
+  [ -f "$tmp/tp/tests/testing_policy.py" ] || fail "testing policy: plugin not stamped"
+  (cd templates/python && uv run -q --no-project --with ruff ruff check --no-cache tests/testing_policy.py > /dev/null \
+    && uv run -q --no-project --with ruff ruff format --no-cache --check tests/testing_policy.py > /dev/null) \
+    || fail "testing policy: the plugin fails the stamped ruff config"
+  tp() { (cd "$tmp/tp" && uv run -q --no-project --with pytest pytest -q -p no:cacheprovider "$@" > "$tmp/tp.out" 2>&1); }
+  cat > "$tmp/tp/tests/test_add_unit.py" <<'PY'
+def test_adds():
+    """Input: 1 and 2. Output: 3.
+    Catches: an adder that drops its second operand."""
+    assert 1 + 2 == 3
+PY
+  cat > "$tmp/tp/tests/test_whole_sweep.py" <<'PY'
+def test_whole():
+    """Input: every case. Output: no failure.
+    Catches: a regression only a whole run shows."""
+    assert True
+PY
+  tp || fail "testing policy: a conforming suite failed: $(cat "$tmp/tp.out")"
+  grep -q '1 passed, 1 deselected' "$tmp/tp.out" || fail "testing policy: the gate did not leave the sweep out: $(cat "$tmp/tp.out")"
+  grep -q 'serial test time' "$tmp/tp.out" || fail "testing policy: no serial test time printed"
+  tp -m sweep || fail "testing policy: -m sweep did not run the sweep"
+  grep -q '1 passed' "$tmp/tp.out" || fail "testing policy: -m sweep selected the wrong tests"
+  printf 'def test_bare():\n    assert True\n' > "$tmp/tp/tests/test_bare_unit.py"
+  tp && fail "testing policy: a test without its opening string was collected"
+  grep -q 'test_bare_unit.py::test_bare: opens without' "$tmp/tp.out" || fail "testing policy: missing opening not named"
+  rm "$tmp/tp/tests/test_bare_unit.py"
+  printf 'def test_x():\n    """Input: a. Output: b.\n    Catches: c."""\n' > "$tmp/tp/tests/test_loose.py"
+  tp && fail "testing policy: a module naming no layer was collected"
+  grep -q 'names no layer' "$tmp/tp.out" || fail "testing policy: missing layer suffix not named"
+  rm "$tmp/tp/tests/test_loose.py"
+  printf 'import time\n\n\ndef test_slow():\n    """Input: a pause. Output: nothing.\n    Catches: nothing; it only spends time."""\n    time.sleep(0.3)\n' > "$tmp/tp/tests/test_slow_unit.py"
+  tp --budget 0.1 && fail "testing policy: a test over budget passed --budget"
+  grep -q 'test_slow_unit.py::test_slow' "$tmp/tp.out" || fail "testing policy: the over-budget test was not named"
+  tp || fail "testing policy: a slow test failed without --budget"
+  git init -q "$tmp/tp2"
+  printf '[tool.pytest.ini_options]\naddopts = "-q"\n' > "$tmp/tp2/pyproject.toml"
+  out=$(./init.sh -l python "$tmp/tp2") || fail "init.sh errored on a repo with its own pytest config"
+  [ -f "$tmp/tp2/pytest.ini" ] && fail "testing policy: pytest.ini stamped over an existing pyproject pytest config"
+  echo "$out" | grep -q 'kept       existing pytest config' || fail "testing policy: existing pytest config not reported"
+else
+  echo "SKIP  testing policy: uv not installed, so pytest cannot run the stamped plugin"
+fi
+
 echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap"
