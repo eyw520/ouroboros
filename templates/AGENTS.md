@@ -19,8 +19,18 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - `make fmt` auto-fixes what the gate would flag.
 - `make dev` once on a fresh clone: installs dependencies and wires the git hooks; dormant until then.
 - The pre-commit hook runs the secret scan and the gate, cached by tree hash; `--no-verify` is for emergencies — CI still runs the gate.
+  A `Makefile` that defines `check-staged` gets that instead: lint and types in full, and only the tests the staged change reaches.
 - The gate is incremental: every tool whose cache cannot pass a failing check caches (eslint, tsc, cspell); Prettier runs uncached because its cache has cleared unformatted files that a cold CI then rejected. A warm no-change gate should cost seconds; treat a slow warm gate as a defect.
 - Where CI exists, it runs exactly `make check` — local and CI cannot drift.
+
+## Tests
+
+- Load the `testing` skill before choosing, writing, changing or running tests; it owns the admission bar and the cost rules.
+- A change starts from zero new tests and keeps one only for a named consequential mistake no existing test catches, its expected value taken from the contract, never from the code or a stub.
+- No vacuous tests: no echo of a constant, a stub's response or the implementation, no test of a library alone, no assertion that cannot fail; a missing test beats one of these.
+- Each test lives in a module whose suffix names its layer and opens with `Input: ... Output: ...` and a `Catches:` line naming the mistake it catches.
+- Run the smallest set a change reaches: one file while iterating, the staged change's tests per commit, the whole gate once before landing; never rerun a passing gate on an unchanged tree.
+- Every test stays within five seconds measured cold (`make budget`); whole-suite and matrix runs live in `_sweep` modules, outside the gate.
 
 ## Commit messages
 
