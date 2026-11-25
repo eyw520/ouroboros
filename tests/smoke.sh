@@ -125,6 +125,21 @@ printf 'v3-unstaged\n' > "$tmp/repo2/f.txt"
 (cd "$tmp/repo2" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "gate-cache: dirty-worktree run failed"
 [ "$(wc -l < "$tmp/repo2/gate.log")" -eq 3 ] || fail "gate-cache: dirty worktree was trusted as a cache hit"
 
+# --- pre-commit: a Makefile with check-staged gets the scoped gate --------------
+# The hook runs `make check-staged` when the Makefile defines it, else `make check`.
+git init -q "$tmp/cs2"
+./init.sh "$tmp/cs2" > /dev/null || fail "init.sh errored on cs2"
+printf 'check:\n\t@echo full >> gate.log\ncheck-staged:\n\t@echo staged >> gate.log\n' > "$tmp/cs2/Makefile"
+printf 'gate.log\n' > "$tmp/cs2/.gitignore"
+git -C "$tmp/cs2" add Makefile .gitignore
+(cd "$tmp/cs2" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "check-staged: hook run failed"
+grep -q staged "$tmp/cs2/gate.log" || fail "check-staged: hook did not run the scoped gate"
+grep -q full "$tmp/cs2/gate.log" && fail "check-staged: hook ran the whole gate as well"
+printf 'check:\n\t@echo full >> gate.log\n' > "$tmp/cs2/Makefile"
+git -C "$tmp/cs2" add Makefile
+(cd "$tmp/cs2" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "check-staged: fallback run failed"
+grep -q full "$tmp/cs2/gate.log" || fail "check-staged: hook did not fall back to the whole gate"
+
 # --- doctor: template drift classification ------------------------------------
 # A locally extended secret-scan reads DIVERGED; a copy matching an older shipped
 # template reads STALE (skipped when history is shallow or the template never changed).

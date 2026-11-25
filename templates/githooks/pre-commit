@@ -9,8 +9,9 @@
 # only written) when the working tree matches the index for tracked files —
 # the gate runs against the working tree, so that is the soundness condition.
 #
-# If `make check` is too slow to run on every commit, swap the invocation below
-# for the fast subset (format/lint on staged files) and let CI carry the full gate.
+# A Makefile that defines `check-staged` gets that instead of `check`: the gate
+# scoped to what the staged change can reach (lint and types in full, only the
+# tests the change touches). CI still runs the whole of `make check`.
 
 hooks_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
@@ -36,7 +37,9 @@ if [ -n "$tree" ] && worktree_matches_index \
   exit 0
 fi
 
-make check || exit 1
+gate=check
+if grep -qE '^check-staged:' Makefile makefile 2>/dev/null; then gate=check-staged; fi
+make "$gate" || exit 1
 
 if [ -n "$tree" ] && worktree_matches_index; then
   printf '%s\n' "$tree" > "$cache"
