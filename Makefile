@@ -19,10 +19,13 @@ hooks:
 
 # Wire the whole kit user-level so any repo can run /seed (and adopt/harvest/
 # spinup/legible), each self-locating this checkout when it needs its assets.
+# Honors CLAUDE_CONFIG_DIR, as Claude Code does, so the kit lands where the
+# running config reads user-level skills.
+SKILLS_DIR := $(or $(CLAUDE_CONFIG_DIR),$(HOME)/.claude)/skills
 skill:
-	mkdir -p "$(HOME)/.claude/skills"
+	mkdir -p "$(SKILLS_DIR)"
 	for s in seed adopt harvest spinup legible; do \
-		ln -sfn "$(CURDIR)/.claude/skills/$$s" "$(HOME)/.claude/skills/$$s"; \
+		ln -sfn "$(CURDIR)/.claude/skills/$$s" "$(SKILLS_DIR)/$$s"; \
 	done
 
 dev: hooks skill

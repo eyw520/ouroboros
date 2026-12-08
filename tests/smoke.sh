@@ -192,18 +192,23 @@ out=$(FLEET_FILE="$tmp/fleet.txt" ./fleet.sh) && fail "fleet sweep exited zero w
 echo "$out" | grep -q 'f2' || fail "fleet sweep stopped at the broken repo"
 
 # --- make skill: the whole kit is wired user-level, resolves, and reruns -------
+# The caller's CLAUDE_CONFIG_DIR would aim every install below at a real config.
+unset CLAUDE_CONFIG_DIR
 HOME="$tmp/home" make -s skill || fail "make skill errored"
 for s in seed adopt harvest spinup legible; do
   [ -L "$tmp/home/.claude/skills/$s" ] || fail "make skill did not link $s"
   [ -f "$tmp/home/.claude/skills/$s/SKILL.md" ] || fail "$s symlink does not resolve to SKILL.md"
 done
 HOME="$tmp/home" make -s skill || fail "make skill rerun errored"
+CLAUDE_CONFIG_DIR="$tmp/cfg" HOME="$tmp/home2" make -s skill || fail "make skill errored under CLAUDE_CONFIG_DIR"
+[ -f "$tmp/cfg/skills/seed/SKILL.md" ] || fail "make skill ignored CLAUDE_CONFIG_DIR"
+[ -e "$tmp/home2/.claude/skills" ] && fail "make skill wrote to ~/.claude despite CLAUDE_CONFIG_DIR"
 
 # --- ambient coherence: skills that use the checkout can self-locate it -------
 # Ambient (no /add-dir) hinges on each skill resolving the checkout through its
 # own symlink; one that needs the checkout and lacks that line breaks silently.
 for s in seed adopt harvest spinup; do   # legible works only inside its target
-  grep -q "readlink ~/.claude/skills/$s" ".claude/skills/$s/SKILL.md" \
+  grep -qF "readlink \"\${CLAUDE_CONFIG_DIR:-\$HOME/.claude}/skills/$s\"" ".claude/skills/$s/SKILL.md" \
     || fail "$s SKILL.md lacks the self-locate line (ambient use would break)"
 done
 
