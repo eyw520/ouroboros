@@ -11,7 +11,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # --- the target-blindness invariant --------------------------------------------
 # Nothing stamped into a repo may reveal that this repo exists: no names, no
 # version markers, no references to its scripts or docs.
-if grep -rilE 'ouroboros|PATTERNS\.md|DECISIONS\.md|BLUEPRINT|init\.sh|doctor\.sh' templates/; then
+if grep -rilE 'ouroboros|PATTERNS\.md|DECISIONS\.md|BLUEPRINT|init\.sh|doctor\.sh' templates/ global/; then
   fail "a template leaks this repo's existence (files above)"
 fi
 
@@ -218,8 +218,8 @@ HOME="$tmp/bh" ./bootstrap.sh > /dev/null 2>&1 || fail "bootstrap (in-checkout) 
 # A local snapshot of the working tree stands in for the remote; bootstrap run
 # from outside any checkout must clone it and wire the clone.
 mkdir -p "$tmp/src/.claude"
-cp Makefile bootstrap.sh "$tmp/src/"
-cp -R templates "$tmp/src/"
+cp Makefile bootstrap.sh global.sh "$tmp/src/"
+cp -R templates global "$tmp/src/"
 cp -R .claude/skills "$tmp/src/.claude/"
 git init -q "$tmp/src"
 git -C "$tmp/src" add -A
@@ -229,10 +229,48 @@ HOME="$tmp/ch" sh "$tmp/bootstrap.sh" "$tmp/dest" "$tmp/src" > /dev/null 2>&1 \
   || fail "bootstrap (clone) errored"
 [ -d "$tmp/dest/.git" ] || fail "bootstrap (clone) did not clone the checkout"
 [ -f "$tmp/ch/.claude/skills/spinup/SKILL.md" ] || fail "bootstrap (clone) did not wire the kit"
+[ -f "$tmp/ch/.claude/AGENTS.md" ] || fail "bootstrap (clone) did not install the working preferences"
 HOME="$tmp/ch" sh "$tmp/bootstrap.sh" "$tmp/dest" "$tmp/src" > /dev/null 2>&1 \
   || fail "bootstrap (clone) rerun errored on an existing checkout"
 HOME="$tmp/ch2" sh "$tmp/bootstrap.sh" "$tmp/dest2" > /dev/null 2>&1 \
   && fail "bootstrap cloned with no remote given"
+
+# --- global.sh: working preferences install additively and never clobber -------
+gp="$tmp/profile"
+./global.sh "$gp" > /dev/null 2>&1 && fail "global check passed on an empty profile"
+mkdir -p "$gp"
+printf '{"theme": "dark", "permissions": {"deny": ["Read(./.env)"]}}\n' > "$gp/settings.json"
+printf 'Mine.\n' > "$gp/CLAUDE.md"
+./global.sh install "$gp" > /dev/null || fail "global install errored"
+cmp -s global/AGENTS.md "$gp/AGENTS.md" || fail "global install did not copy the preferences"
+grep -qx 'Mine.' "$gp/CLAUDE.md" || fail "global install lost the profile's own CLAUDE.md lines"
+grep -qx '@AGENTS.md' "$gp/CLAUDE.md" || fail "global install did not import the preferences"
+grep -q '"theme": "dark"' "$gp/settings.json" || fail "global install dropped an existing setting"
+grep -qF 'Read(./.env)' "$gp/settings.json" || fail "global install dropped an existing deny rule"
+grep -qF 'Bash(rm -rf *)' "$gp/settings.json" || fail "global install did not add the deny rules"
+grep -q '"commit": ""' "$gp/settings.json" || fail "global install did not turn attribution off"
+./global.sh "$gp" > /dev/null || fail "global check failed on a fresh install"
+printf 'Branch prefix: me/\n' >> "$gp/AGENTS.local.md"
+cp "$gp/settings.json" "$tmp/settings.before"
+./global.sh install "$gp" > /dev/null || fail "global install rerun errored"
+cmp -s "$tmp/settings.before" "$gp/settings.json" || fail "global install rerun rewrote the settings"
+grep -q 'Branch prefix: me/' "$gp/AGENTS.local.md" || fail "global install overwrote the local overrides"
+[ "$(grep -cx '@AGENTS.md' "$gp/CLAUDE.md")" -eq 1 ] || fail "global install rerun duplicated the import"
+printf 'An edit of my own.\n' >> "$gp/AGENTS.md"
+out=$(./global.sh install "$gp") || fail "global install errored on a diverged copy"
+echo "$out" | grep -q 'DIFFERS    AGENTS.md' || fail "global install did not report a diverged copy"
+grep -q 'An edit of my own.' "$gp/AGENTS.md" || fail "global install overwrote a diverged copy"
+old_g=$(git rev-list HEAD -- global/AGENTS.md | tail -1)
+if [ -n "$old_g" ] && ! git cat-file blob "$old_g:global/AGENTS.md" | cmp -s - global/AGENTS.md; then
+  git cat-file blob "$old_g:global/AGENTS.md" > "$gp/AGENTS.md"
+  out=$(./global.sh "$gp") || fail "global check failed on a stale copy (it must only WARN)"
+  echo "$out" | grep -q 'stale copy' || fail "global check missed a stale copy"
+  ./global.sh install "$gp" > /dev/null || fail "global install errored on a stale copy"
+  cmp -s global/AGENTS.md "$gp/AGENTS.md" || fail "global install did not refresh a stale copy"
+fi
+CLAUDE_CONFIG_DIR="$tmp/gcfg" HOME="$tmp/ghome" make -s global > /dev/null || fail "make global errored under CLAUDE_CONFIG_DIR"
+[ -f "$tmp/gcfg/AGENTS.md" ] || fail "make global ignored CLAUDE_CONFIG_DIR"
+[ -e "$tmp/ghome/.claude" ] && fail "make global wrote to ~/.claude despite CLAUDE_CONFIG_DIR"
 
 # --- pre-commit: gate dormant without a Makefile, wakes when one lands ---------
 git init -q "$tmp/gm"
@@ -459,4 +497,4 @@ if [ -n "$old_p" ] && ! git cat-file blob "$old_p:templates/python/tests/testing
   ./doctor.sh "$tmp/dt" | grep -q 'matches the current template (BACKFILL aside)' || fail "re-stamped plugin still reads as drift"
 fi
 
-echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap"
+echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap, global"

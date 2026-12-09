@@ -1,11 +1,11 @@
 # Dev workflow. `make dev` once after cloning; `make check` before every commit.
-.PHONY: check lint test hooks skill dev
+.PHONY: check lint test hooks skill global dev
 
 # The gate: static analysis over every script, then the smoke suite.
 check: lint test
 
 lint:
-	shellcheck init.sh doctor.sh fleet.sh bootstrap.sh tests/smoke.sh \
+	shellcheck init.sh doctor.sh fleet.sh bootstrap.sh global.sh tests/smoke.sh \
 		templates/githooks/commit-msg templates/githooks/pre-commit \
 		templates/githooks/pre-commit-scoped templates/githooks/secret-scan \
 		templates/githooks/comment-scan \
@@ -28,4 +28,9 @@ skill:
 		ln -sfn "$(CURDIR)/.claude/skills/$$s" "$(SKILLS_DIR)/$$s"; \
 	done
 
-dev: hooks skill
+# Copy the working preferences into the agent config directory and merge the
+# settings that enforce them; reruns refresh a stale copy, never an edited one.
+global:
+	./global.sh install
+
+dev: hooks skill global

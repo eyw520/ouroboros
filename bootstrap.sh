@@ -1,18 +1,20 @@
 #!/bin/sh
-# Put the standards checkout on this machine and wire its skills user-level, so
-# every repo can run /seed (and adopt/harvest/spinup/legible) with no setup.
+# Put the standards checkout on this machine, wire its skills user-level so
+# every repo can run /seed (and adopt/harvest/spinup/legible) with no setup, and
+# install the working preferences every agent session loads.
 #
-#   ./bootstrap.sh              from inside a checkout: just wire the skills
+#   ./bootstrap.sh              from inside a checkout: just wire and install
 #   sh bootstrap.sh [dir] [url] fresh machine: clone into dir, then wire
 #     dir  where to clone when no checkout is found  (default: $HOME/.ouroboros)
 #     url  remote to clone from                      (default: $OURO_REMOTE)
-# Idempotent: an existing checkout is reused, the symlinks are refreshed in place.
+# Idempotent: an existing checkout is reused, the symlinks are refreshed in
+# place, and an edited copy of the preferences is left alone.
 set -e
 
 self=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
-# A directory is a checkout if it carries the pieces `make skill` needs to wire.
-is_checkout() { [ -f "$1/Makefile" ] && [ -d "$1/templates" ] && [ -d "$1/.claude/skills/seed" ]; }
+# A directory is a checkout if it carries the pieces the make targets below need.
+is_checkout() { [ -f "$1/Makefile" ] && [ -d "$1/templates" ] && [ -d "$1/global" ] && [ -d "$1/.claude/skills/seed" ]; }
 
 if is_checkout "$self"; then
   root=$self
@@ -31,5 +33,5 @@ else
   fi
 fi
 
-make -C "$root" skill
-echo "bootstrapped: $root (skills wired user-level; run /seed from any repo)"
+make -C "$root" skill global
+echo "bootstrapped: $root (skills wired and working preferences installed user-level; run /seed from any repo)"

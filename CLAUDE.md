@@ -7,6 +7,8 @@ Route by request:
   `./init.sh [-t types] [-s scopes] [-l python|node|none] [-c] <repo>` is the mechanical stamp (install-if-missing only).
 - **Seed from inside a target repo** → the `seed` skill (`/seed`); locates this checkout through its user-level symlink and runs adopt against the cwd.
   `make skill` wires the whole kit (seed + adopt/harvest/spinup) user-level so it runs ambient without `/add-dir`; `bootstrap.sh` clones-then-wires on a fresh machine.
+- **Install or audit the working preferences on a machine** → `./global.sh` (read-only check) and `./global.sh install [config-dir...]` (`make global`).
+  `global/AGENTS.md` is the one file every session loads, copied per config directory beside an uncommitted `AGENTS.local.md`; `global/settings.json` is merged additively to enforce what settings can.
 - **Learn from / ingest a repo** → the `harvest` skill (`/harvest <repo>`).
 - **Spin up a new app** → the `spinup` skill (`/spinup <blueprint> <path>`), executing `blueprints/<name>/BLUEPRINT.md` verbatim.
 - **Make a repo navigable** → the `legible` skill (`/legible [repo]`); groups a sprawling tree into role packages and gives each one a map, as pure `git mv`s with the gate green per commit.
@@ -26,6 +28,7 @@ Route by request:
 - CI runs `make check` and nothing else.
 - The standards stand independently: no template, pattern, decision, or blueprint references a source repository (provenance lives in commit history and memory); no project names, no machine-specific paths; every entry justifies itself on its own reasoning.
 - The mirror of that independence: stamped repos never learn this repo exists — nothing under `templates/` names ouroboros, its scripts or docs, or a version marker; staleness is judged by the doctor against template history here, never recorded in the target.
+- `global/` holds how agents work with the operator and nothing about any one repository; a rule a fresh clone needs belongs in `templates/`, and `global.sh` overwrites only a copy that matches a version it shipped.
 - A field lesson lands in the skill it improves, in the same commit as the change that motivated it.
 
 ## Conventions

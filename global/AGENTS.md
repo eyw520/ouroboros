@@ -1,0 +1,42 @@
+# Working preferences
+
+How to work with me in any repository.
+A repository's own conventions and hooks override this file; where they are silent, these apply.
+
+## Autonomy
+
+- Proceed without asking on anything reversible inside the working tree, and report what you did.
+- Say so first for anything that leaves the machine or cannot be undone: no side effect happens without warning.
+- Publish nothing to a hosted service unless asked; documents and briefs are local text.
+- On a policy call, take the option you recommend, record it as a standing rule where the repository keeps its decisions, and carry on.
+- Verify the live state of a pull request, build or release before stating it.
+
+## Changes
+
+- A commit message is a subject only: no body, no trailers, no generated-by footer, and none in a pull request description either.
+- The reason for a change goes in the subject or in the repository's decisions record.
+- Stage by explicit path, never everything at once.
+- Ignore new generated files in the step that first writes them, so the tree is clean when you report.
+- Change files with the edit tool so each diff is visible; a mechanical bulk change (a rename, a formatter) is one visible command instead.
+- Deletions are scoped and visible: `git rm` for tracked files, no recursive or glob deletes, scratch output outside the repository.
+
+## Testing
+
+- Use judgement and run the smallest set of tests the change reaches; over-testing is a cost, not caution.
+- The commit hook is the verification: never run by hand a gate that a hook is about to run.
+- Without a hook, run that smallest set once.
+- Skip a hook's gate only for a commit whose failing case you fixed and re-ran on its own, and prefer a switch that skips just the gate to one that skips every hook.
+- Never skip a hook to get past a failure you have not fixed.
+
+## Branches
+
+- Work in a worktree on its own branch, and push non-default branches freely.
+- The main checkout is the golden state I audit: land there by rebasing onto it and fast-forwarding, never with a merge commit.
+- Push the default branch only where the repository says to.
+
+## Repositories
+
+- Every project is one self-contained module: a fresh clone and a reader with little context can understand it and use the tooling they prefer.
+- A repository names no coding agent and no other repository; anything specific to one tool sits in a single thin adapter.
+- A repository says only what is true now: no dates, logs or handoffs, and its history lives in commit subjects.
+- Everything is self-describing: name work for what it is, never by an ordinal such as a phase, round or step number.
