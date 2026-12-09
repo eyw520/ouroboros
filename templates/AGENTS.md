@@ -15,7 +15,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 
 ## The gate
 
-- `make check` is the gate: lint + format check + typecheck + tests. Run all of it before declaring work done.
+- `make check` is the gate: lint + format check + typecheck + tests. The pre-commit hook runs it, so the commit is the verification — never run it by hand ahead of a commit.
 - `make fmt` auto-fixes what the gate would flag.
 - `make dev` once on a fresh clone: installs dependencies and wires the git hooks; dormant until then.
 - The pre-commit hook runs the secret scan and the gate, cached by tree hash; CI still runs the gate.
@@ -30,7 +30,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - A change starts from zero new tests and keeps one only for a named consequential mistake no existing test catches, its expected value taken from the contract, never from the code or a stub.
 - No vacuous tests: no echo of a constant, a stub's response or the implementation, no test of a library alone, no assertion that cannot fail; a missing test beats one of these.
 - Each test lives in a module whose suffix names its layer and opens with `Input: ... Output: ...` and a `Catches:` line naming the mistake it catches.
-- Run the smallest set a change reaches: one file while iterating, the staged change's tests per commit, the whole gate once before landing; never rerun a passing gate on an unchanged tree.
+- Run the smallest set a change reaches: one file while iterating, then the commit, whose hook runs the staged change's tests; the whole gate is CI's, or one run before landing where there is no CI; never rerun a passing gate on an unchanged tree.
 - Every test stays within five seconds measured cold (`make budget`); whole-suite and matrix runs live in `_sweep` modules, outside the gate.
 
 ## Commit messages
@@ -39,6 +39,6 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
   Some repos drop the scope; `.githooks/commit-msg` is the source of truth for exact types and scopes.
 - Base types: feat, fix, docs, chore, clean, revert. Repos may extend.
 - Backtick code identifiers and filenames in the subject.
-- One logical change per commit (one fix, one feature, one phase); a snapshot or doc truth-keeping edit rides the commit that caused it.
+- One logical change per commit (one fix, one feature); a snapshot or doc truth-keeping edit rides the commit that caused it.
 - For a bug fix, land the failing test with the fix.
-- Commit locally and stop: pushing is the operator's review step.
+- Push non-default branches freely; land on the default branch by rebase and fast-forward, never a merge commit, and push it only where the repo's own section says to.

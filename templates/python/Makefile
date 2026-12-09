@@ -1,4 +1,4 @@
-# Dev workflow. `make dev` once after cloning; `make check` before every commit.
+# Dev workflow. `make dev` once after cloning; the pre-commit hook runs the gate.
 # ruff and mypy cache incrementally by default (.ruff_cache/.mypy_cache —
 # gitignore them, never disable them): a warm no-change gate should cost seconds.
 .PHONY: check check-staged lint types test test-staged budget fmt hooks dev
@@ -6,7 +6,7 @@
 # Files every test can read without importing: a staged change to one runs the whole suite.
 SHARED_INPUTS := ^(pyproject\.toml|uv\.lock|\.python-version|pytest\.ini|Makefile|.*conftest\.py|tests/testing_policy\.py)$$
 
-# The gate — run all of it before declaring work done.
+# The gate: CI runs all of it, and the pre-commit hook runs it or `check-staged`.
 check: lint types test
 
 # The pre-commit gate: lint and types in full (each caches), and only the tests the staged change can reach.

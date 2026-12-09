@@ -1,4 +1,4 @@
-# Dev workflow. `make dev` once after cloning; `make check` before every commit.
+# Dev workflow. `make dev` once after cloning; the pre-commit hook runs the gate.
 .PHONY: check lint test hooks skill global dev
 
 # The gate: static analysis over every script, then the smoke suite.

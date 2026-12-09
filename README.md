@@ -17,4 +17,4 @@ sh bootstrap.sh "$HOME/.ouroboros" https://github.com/eyw520/ouroboros.git   # f
 
 Manual entry points: `./doctor.sh <repo>` (read-only audit) and `./init.sh [-t types] [-s scopes] [-l python|node] [-c] <repo>` (install-if-missing stamp).
 Reference: `PATTERNS.md` (opt-in, shape-specific), `DECISIONS.md` (tooling verdicts + migration recipes), `templates/` (the stamped files).
-The convention in one line: `<type>(<scope>): Sentence case ending with period.` — subject only, one logical change per commit, gate green before each, commit locally and stop.
+The convention in one line: `<type>(<scope>): Sentence case ending with period.` — subject only, one logical change per commit, the commit hook is the gate, and the default branch moves by fast-forward only.

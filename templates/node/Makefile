@@ -1,11 +1,11 @@
-# Dev workflow. `make dev` once after cloning; `make check` before every commit.
+# Dev workflow. `make dev` once after cloning; the pre-commit hook runs the gate.
 # Cache where a stale entry cannot pass a failing check: eslint --cache, tsc --incremental
 # (set "incremental": true in tsconfig; gitignore *.tsbuildinfo), cspell --cache. Prettier
 # runs uncached: its cache has cleared unformatted files that a cold CI then rejected.
 # lint runs eslint with --max-warnings 0: a warning that never fails never gets fixed.
 .PHONY: check lint types test fmt hooks dev
 
-# The gate — run all of it before declaring work done.
+# The gate: CI and the pre-commit hook run all of it.
 check: types lint test
 
 lint:
