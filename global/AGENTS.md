@@ -6,6 +6,7 @@ A repository's own conventions and hooks override this file; where they are sile
 ## Autonomy
 
 - Proceed without asking on anything reversible inside the working tree, and report what you did.
+- Carry a list of work through to its end, starting the next item as each one finishes; stop only at a significant milestone.
 - Say so first for anything that leaves the machine or cannot be undone: no side effect happens without warning.
 - Publish nothing to a hosted service unless asked; documents and briefs are local text.
 - On a policy call, take the option you recommend, record it as a standing rule where the repository keeps its decisions, and carry on.
