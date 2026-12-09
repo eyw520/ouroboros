@@ -125,6 +125,19 @@ printf 'v3-unstaged\n' > "$tmp/repo2/f.txt"
 (cd "$tmp/repo2" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "gate-cache: dirty-worktree run failed"
 [ "$(wc -l < "$tmp/repo2/gate.log")" -eq 3 ] || fail "gate-cache: dirty worktree was trusted as a cache hit"
 
+# --- pre-commit: SKIP_GATE skips the gate alone, never the scan or the cache ----
+printf 'v4\n' > "$tmp/repo2/f.txt"
+git -C "$tmp/repo2" add f.txt
+(cd "$tmp/repo2" && SKIP_GATE=1 ./.githooks/pre-commit > /dev/null 2>&1) || fail "skip-gate: hook failed"
+[ "$(wc -l < "$tmp/repo2/gate.log")" -eq 3 ] || fail "skip-gate: the gate ran anyway"
+(cd "$tmp/repo2" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "skip-gate: follow-up run failed"
+[ "$(wc -l < "$tmp/repo2/gate.log")" -eq 4 ] || fail "skip-gate: a skipped gate was cached as green"
+printf 'k=%s\n' "xoxb-$(printf '123456789012-123456789012-abcdefghijklmnopqrstuvwx')" > "$tmp/repo2/leak.txt"
+git -C "$tmp/repo2" add leak.txt
+(cd "$tmp/repo2" && SKIP_GATE=1 ./.githooks/pre-commit > /dev/null 2>&1) && fail "skip-gate: the secret scan was skipped too"
+git -C "$tmp/repo2" rm -q -f --cached leak.txt
+rm "$tmp/repo2/leak.txt"
+
 # --- pre-commit: a Makefile with check-staged gets the scoped gate --------------
 # The hook runs `make check-staged` when the Makefile defines it, else `make check`.
 git init -q "$tmp/cs2"

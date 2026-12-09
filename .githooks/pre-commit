@@ -1,7 +1,8 @@
 #!/bin/sh
 # Pre-commit gate: block staged credentials, then run the repo's gate — the
-# enforcement behind "full gate green before each commit". Bypass with
-# --no-verify when you must (mid-rebase, WIP branch); CI still runs the gate.
+# enforcement behind "full gate green before each commit". SKIP_GATE=1 skips
+# the gate and nothing else, where --no-verify would also drop the scan and the
+# message check; CI still runs the gate.
 #
 # The gate result is CACHED by tree hash: if the exact tree being committed
 # already passed, the gate is skipped. This makes message-retry, --amend, and
@@ -16,6 +17,13 @@ hooks_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 
 if [ -x "$hooks_dir/secret-scan" ]; then
   "$hooks_dir/secret-scan" || exit 1
+fi
+
+# For a commit whose one failing case was fixed and re-run on its own: the gate
+# is skipped and its cache left unwritten, so the next commit runs it again.
+if [ -n "${SKIP_GATE:-}" ]; then
+  echo "pre-commit: SKIP_GATE set — gate skipped; secret scan ran"
+  exit 0
 fi
 
 git_dir=$(git rev-parse --git-dir)

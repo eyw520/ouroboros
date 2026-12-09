@@ -18,7 +18,8 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - `make check` is the gate: lint + format check + typecheck + tests. Run all of it before declaring work done.
 - `make fmt` auto-fixes what the gate would flag.
 - `make dev` once on a fresh clone: installs dependencies and wires the git hooks; dormant until then.
-- The pre-commit hook runs the secret scan and the gate, cached by tree hash; `--no-verify` is for emergencies — CI still runs the gate.
+- The pre-commit hook runs the secret scan and the gate, cached by tree hash; CI still runs the gate.
+  `SKIP_GATE=1 git commit` skips the gate alone, for a commit whose one failing case was fixed and re-run on its own; never `--no-verify`, which drops the secret scan and the message check too.
   A `Makefile` that defines `check-staged` gets that instead: lint and types in full, and only the tests the staged change reaches.
 - The gate is incremental: every tool whose cache cannot pass a failing check caches (eslint, tsc, cspell); Prettier runs uncached because its cache has cleared unformatted files that a cold CI then rejected. A warm no-change gate should cost seconds; treat a slow warm gate as a defect.
 - Where CI exists, it runs exactly `make check` — local and CI cannot drift.
