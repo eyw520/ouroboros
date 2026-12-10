@@ -1,6 +1,13 @@
 {
   "attribution": {
     "commit": "",
-    "pr": ""
-  }
+    "pr": "",
+    "sessionUrl": false
+  },
+  "disableArtifact": true,
+  "askUserQuestionTimeout": "5m",
+  "fallbackModel": [
+    "opus",
+    "sonnet"
+  ]
 }
