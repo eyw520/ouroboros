@@ -32,11 +32,11 @@ A repository's own conventions and hooks override this file; where they are sile
 
 ## Branches
 
-- Work in a worktree on its own branch, and push non-default branches freely.
+- A single session with no other session in the repository works on the main checkout.
+- Work that runs alongside another session goes in a worktree on its own branch.
 - Create a worktree under `~/.worktrees/<project>/<name>`, never beside the project: a folder of projects holds one entry per project.
-- The main checkout is the golden state I audit: land there by rebasing onto it and fast-forwarding, never with a merge commit.
-- When the work is done, land it and remove the worktree and its branch.
-- Push the default branch only where the repository says to.
+- The main checkout is the golden state I audit: land a worktree's branch there by rebasing onto it and fast-forwarding, never with a merge commit, then remove the worktree and its branch.
+- Push nothing until I have reviewed it, unless I say otherwise in the session.
 
 ## Repositories
 

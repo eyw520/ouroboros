@@ -123,8 +123,7 @@ debt, and report it.
   repo uses scopes).
 - Stage your files explicitly; never `git add -A` in a repo with unrelated
   working-tree changes.
-- Push a non-default branch freely; push the default branch only when the
-  operator or the target's conventions say so. When you do push and CI is new, watch the first run and fix-forward until green.
+- Push nothing until the operator has reviewed it or says to in the session. When you do push and CI is new, watch the first run and fix-forward until green.
 
 ## Phase 7 — Report
 

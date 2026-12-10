@@ -41,4 +41,5 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - Backtick code identifiers and filenames in the subject.
 - One logical change per commit (one fix, one feature); a snapshot or doc truth-keeping edit rides the commit that caused it.
 - For a bug fix, land the failing test with the fix.
-- Push non-default branches freely; land on the default branch by rebase and fast-forward, never a merge commit, and push it only where the repo's own section says to.
+- Commit locally and stop: nothing is pushed before the operator reviews it, unless they say otherwise in the session.
+- Parallel work lands on the default branch by rebase and fast-forward, never a merge commit.
