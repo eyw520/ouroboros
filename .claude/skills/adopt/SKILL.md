@@ -65,6 +65,8 @@ tell the user why) when the repo is:
   repo-specific nuance from CLAUDE.md into those sections (extra types/scopes,
   "a schema snapshot rides the commit", domain principles); **drop** lines the
   shared block already covers.
+- The operator's standing commit, branch and push rule for this repo (never commit, never push, push after every commit) goes in the repo's own section, so a fresh clone carries it instead of one machine's session memory.
+  Gather it from the target's docs and from the standing instructions this session already holds for the repo; ask when it contradicts the shared block.
 - CLAUDE.md becomes the thin pointer (templates/CLAUDE.md): the `@AGENTS.md`
   import plus "Refer to AGENTS.md for all project conventions." — nothing else.
 - Makefile verb contract — `check` (the full gate), `fmt`, `hooks`, `dev` —
