@@ -572,5 +572,8 @@ echo "$out" | grep -q 'does not treat warnings as errors' || fail "doctor missed
 echo "$out" | grep -q 'lint without --strict' || fail "doctor missed a lint without --strict"
 echo "$out" | grep -q '1 Swift test file(s) name no layer' || fail "doctor missed a swift test without a layer, or counted a helper"
 echo "$out" | grep -q '2 Swift test file(s) hold a test whose name lacks' || fail "doctor missed a swift test without its opening"
+printf 'let flags = [.unsafeFlags(["-warnings-as-errors"])]\n' >> "$tmp/sw/Package.swift"
+out=$(./doctor.sh "$tmp/sw") || fail "doctor FAILed on superseded swift flags (it must only WARN)"
+echo "$out" | grep -q 'superseded by the manifest setting' || fail "doctor missed warnings-as-errors passed through unsafe flags"
 
 echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap, global, swift"

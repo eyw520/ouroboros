@@ -378,6 +378,8 @@ manifest="$target/Package.swift"
 if [ -f "$manifest" ]; then
   if grep -q 'treatAllWarnings(as: *\.error)' "$manifest"; then
     pass "Package.swift fails the build on any warning"
+  elif grep -q 'warnings-as-errors' "$manifest"; then
+    warn "Package.swift passes -warnings-as-errors through unsafe flags, superseded by the manifest setting (DECISIONS.md has the recipe)"
   else
     warn "Package.swift does not treat warnings as errors — a warning that never fails never gets fixed (templates/swift/Package.swift has the settings block)"
   fi

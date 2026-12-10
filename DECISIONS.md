@@ -4,6 +4,29 @@ The tooling verdicts behind the templates: what the standard prescribes, why, an
 `doctor.sh` warns on superseded tooling; `/adopt` applies migrations; `/harvest` records a new verdict when a better convention proves out in the wild.
 One entry per verdict, newest first — a verdict without a migration recipe is not done.
 
+## Warnings as errors through the manifest setting (2026-12-10)
+
+Verdict: a Swift package fails its build on any warning with `.treatAllWarnings(as: .error)` in a settings block every target shares; `.unsafeFlags(["-warnings-as-errors"])` is superseded.
+Why: a package that declares unsafe flags cannot be consumed as a versioned dependency, and the raw flag is invisible to the package manager, while the setting is scoped to the package's own targets and leaves a dependency's warnings alone.
+The trade is the manifest's tools version: the setting needs 6.2, so a package pinned below it raises its floor or keeps the flag until it can.
+The same block carries the upcoming language rules (`ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility`), so strictness is declared once and no target can opt out by omission.
+Migrate:
+1. Set `// swift-tools-version: 6.2` and copy the `strict` block from `templates/swift/Package.swift`, giving every target `swiftSettings: strict`.
+2. Delete the `unsafeFlags` entry.
+3. Build with the tests (`make types`) and fix what the upcoming rules reject: `any` on protocol types, `public import` where a public API exposes another module's type, and an explicit import for every module whose members a file uses.
+4. Build once in release as well, since optimisation surfaces warnings a debug build does not.
+
+## The toolchain's formatter as the Swift linter (2026-12-10)
+
+Verdict: Swift repos format and lint with `swift format`, which ships with the toolchain, run as `swift format lint --strict` against a committed `.swift-format`; a separate linter is added only for a rule it lacks, and beside it, never instead.
+Why: nothing to install or pin, so a fresh clone and CI run the same linter as the compiler they build with; one config file covers formatting and rules, and `make fmt` fixes most of what `make lint` reports.
+Its default rule set is lenient, which is why the stamped config turns on the opt-in rules: no force unwrap, no force try, no implicitly unwrapped optional, early exits, and the others listed in `templates/swift/swift-format`.
+The trade is coverage: it has no function-length or complexity rules, the one reason to add another linter.
+Migrate:
+1. Copy `templates/swift/swift-format` to `.swift-format` and the `lint` and `fmt` verbs from `templates/swift/Makefile`.
+2. Run `make fmt`, then `make lint`, and fix by hand what remains; a force unwrap usually becomes a `guard` or a decoding that cannot fail.
+3. Remove the other linter's config and its install step unless a rule in it has no counterpart, and then keep only those rules.
+
 ## Commits run the tests the change reaches (2026-11-25)
 
 Verdict: the pre-commit gate runs `make check-staged` — lint and types in full, and only the tests the staged change reaches, selected by `pytest-testmon` — while CI runs the whole of `make check`.
