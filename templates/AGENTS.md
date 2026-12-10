@@ -20,7 +20,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - `make dev` once on a fresh clone: installs dependencies and wires the git hooks; dormant until then.
 - The pre-commit hook runs the secret scan and the gate, cached by tree hash; CI still runs the gate.
   `SKIP_GATE=1 git commit` skips the gate alone, for a commit whose one failing case was fixed and re-run on its own; never `--no-verify`, which drops the secret scan and the message check too.
-  A `Makefile` that defines `check-staged` gets that instead: lint and types in full, and only the tests the staged change reaches.
+  A `Makefile` that defines `check-staged` gets that instead: nothing for a commit that stages nothing a check reads, and otherwise lint and types in full, and only the tests the staged change reaches.
 - The gate is incremental: every tool whose cache cannot pass a failing check caches (eslint, tsc, cspell); Prettier runs uncached because its cache has cleared unformatted files that a cold CI then rejected. A warm no-change gate should cost seconds; treat a slow warm gate as a defect.
 - Where CI exists, it runs exactly `make check` — local and CI cannot drift.
 
@@ -31,7 +31,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 - No vacuous tests: no echo of a constant, a stub's response or the implementation, no test of a library alone, no assertion that cannot fail; a missing test beats one of these.
 - Each test lives in a module whose suffix names its layer and opens with `Input: ... Output: ...` and a `Catches:` line naming the mistake it catches.
 - Run the smallest set a change reaches: one file while iterating, then the commit, whose hook runs the staged change's tests; the whole gate is CI's, or one run before landing where there is no CI; never rerun a passing gate on an unchanged tree.
-- Every test stays within five seconds measured cold (`make budget`); whole-suite and matrix runs live in `_sweep` modules, outside the gate.
+- Every test stays within one second measured cold (`make budget`); whole-suite and matrix runs live in `_sweep` modules, outside the gate.
 
 ## Commit messages
 

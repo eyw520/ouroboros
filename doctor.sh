@@ -277,7 +277,7 @@ if [ -n "$pytests" ]; then
     warn "make check-staged missing — every commit runs the whole suite instead of the tests the change reaches"
   fi
   if [ -n "$mk" ] && ! grep -qE '^budget:' "$mk"; then
-    warn "make budget missing — no cold per-test time cap (pytest --budget 5 -p no:cacheprovider)"
+    warn "make budget missing — no cold per-test time cap (pytest --budget 1 -p no:cacheprovider)"
   fi
 fi
 

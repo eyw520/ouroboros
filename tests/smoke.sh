@@ -166,6 +166,14 @@ git -C "$tmp/cs2" add Makefile
 (cd "$tmp/cs2" && ./.githooks/pre-commit > /dev/null 2>&1) || fail "check-staged: fallback run failed"
 grep -q full "$tmp/cs2/gate.log" || fail "check-staged: hook did not fall back to the whole gate"
 
+# --- check-staged: a commit that stages nothing a check reads runs no gate ------
+git init -q "$tmp/inert"
+./init.sh -l python "$tmp/inert" > /dev/null || fail "init.sh (inert) errored"
+echo "Notes." > "$tmp/inert/NOTES.md" && git -C "$tmp/inert" add NOTES.md
+(cd "$tmp/inert" && make check-staged 2>&1) | grep -q 'nothing staged that a check reads' || fail "check-staged ran the gate for a commit of documents alone"
+echo "x = 1" > "$tmp/inert/x.py" && git -C "$tmp/inert" add x.py
+(cd "$tmp/inert" && make -n check-staged 2>&1) | grep -q 'nothing staged that a check reads' && fail "check-staged skipped the gate for staged code"
+
 # --- doctor: template drift classification ------------------------------------
 # A locally extended secret-scan reads DIVERGED; a copy matching an older shipped
 # template reads STALE (skipped when history is shallow or the template never changed).

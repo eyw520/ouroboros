@@ -9,8 +9,13 @@ SHARED_INPUTS := ^(pyproject\.toml|uv\.lock|\.python-version|pytest\.ini|Makefil
 # The gate: CI runs all of it, and the pre-commit hook runs it or `check-staged`.
 check: lint types test
 
+# Paths no check reads: a commit that stages nothing else runs no gate. Anything unlisted runs it.
+INERT := ^(\.gitignore|\.gitattributes|\.editorconfig|LICENSE[^/]*|\.github/.*|\.githooks/.*|.*\.md)$$
+
 # The pre-commit gate: lint and types in full (each caches), and only the tests the staged change can reach.
-check-staged: lint types test-staged
+check-staged:
+	@if ! git diff --cached --name-only | grep -qvE '$(INERT)'; then echo "check-staged: nothing staged that a check reads"; \
+	else $(MAKE) lint types test-staged; fi
 
 lint:
 	uv run ruff check .
@@ -30,9 +35,9 @@ test-staged:
 	elif uv run python -c 'import testmon' 2>/dev/null; then uv run pytest -q --testmon; \
 	else echo "test-staged: pytest-testmon not installed; running every test"; $(MAKE) test; fi
 
-# Every test within five seconds of setup and call, measured cold, so warm caches do not hide what a test costs.
+# Every test within one second of setup and call, measured cold, so warm caches do not hide what a test costs.
 budget:
-	uv run pytest -q -p no:cacheprovider --budget 5
+	uv run pytest -q -p no:cacheprovider --budget 1
 
 # Auto-fix what the gate would flag: import order, style, formatting.
 fmt:

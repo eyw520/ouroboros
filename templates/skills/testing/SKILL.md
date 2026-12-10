@@ -59,7 +59,8 @@ A missing test beats a vacuous one; review each assertion on its own, since a us
 
 Test runtime is a review criterion, held per test and for the gate as a whole.
 
-- Every test's setup and call stay within five seconds measured cold (`make budget`); investigate any that exceed it before it lands.
+- Every test's setup and call stay within one second measured cold (`make budget`); a test over it is made cheaper or removed before it lands.
+- Where the gate runs tests in parallel, a test shares nothing with another: no fixed port, no fixed name, no file outside its own temporary directory.
 - Build the smallest world that proves the contract; never a whole product to check one field.
 - For batching, pagination and overflow, lower the threshold in the test rather than processing a full-size input, unless the real limit is the contract.
 - Test a shared validation rule once, at the boundary that owns it, not once per caller.
@@ -74,7 +75,7 @@ Test runtime is a review criterion, held per test and for the gate as a whole.
 
 Run the smallest set of tests a change can affect, and widen only when the change escapes what the selector can see.
 
-- Per commit, the pre-commit hook runs `make check-staged`: lint and types in full, and only the tests the staged change reaches; a change to a shared input (manifest, lockfile, test config, the fixtures every test loads) runs them all.
+- Per commit, the pre-commit hook runs `make check-staged`: nothing for a commit that stages nothing a check reads, and otherwise lint and types in full, and only the tests the staged change reaches; a change to a shared input (manifest, lockfile, test config, the fixtures every test loads) runs them all.
 - While iterating, run the one test file you are changing, not the suite.
 - Run the whole gate once before a branch lands, on a tree brought up to date with its base; CI runs it in full regardless.
 - Never rerun a passing gate on an unchanged tree, and never rerun a comparison right after re-recording what it compares against, since it can only pass.
