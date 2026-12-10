@@ -11,6 +11,14 @@ Every repo eventually needs "show me the change working in the real app," and it
 Copy `templates/skills/verify/SKILL.md` to `.claude/skills/verify/SKILL.md` and fill in the launch command, a worked end-to-end recipe, a negative probe, and the gotchas.
 The negative probe matters most: a guard you never see reject anything might not be wired at all.
 
+## Rendered previews — a gate-adjacent look at UI nobody can watch
+
+For a repo whose output is a native or graphical interface and whose changes are often made by a session that cannot capture the screen: give the app a command that renders every page and every drawn asset to image files, and wrap it in a `make preview` verb writing to a gitignored directory.
+The renderer builds the real views from real state, not fixtures of their own, and starts from default settings so a run never inherits the previous run's configuration.
+Counter-indication: a web interface, where a browser screenshot already does this, and anything whose defects are in motion or interaction, which a still image cannot show.
+What it cannot draw (controls the platform only builds inside a live window) appears as a placeholder; say so in the repo's conventions, or a placeholder gets reported as a bug.
+Proof: a layout change is checked by reading the image before the commit, and the preview catches at least the class of defect that compiles and passes tests, such as a label drawn where it should be hidden.
+
 ## The zone guard — ownership encoded in the directory tree
 
 For repos where agents co-author durable state alongside code: declare which directories are tool-authored or human-owned, and block hand-edits mechanically.
