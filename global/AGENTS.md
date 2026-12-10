@@ -16,6 +16,7 @@ A repository's own conventions and hooks override this file; where they are sile
 
 - A commit message is a subject only: no body, no trailers, no generated-by footer, and none in a pull request description either.
 - The reason for a change goes in the subject or in the repository's decisions record.
+- Commit each finished piece as it lands; never leave the tree dirty or ask first.
 - Stage by explicit path, never everything at once.
 - Ignore new generated files in the step that first writes them, so the tree is clean when you report.
 - Change files with the edit tool so each diff is visible; a mechanical bulk change (a rename, a formatter) is one visible command instead.
