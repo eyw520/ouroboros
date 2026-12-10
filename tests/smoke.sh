@@ -260,7 +260,6 @@ grep -qx 'Mine.' "$gp/CLAUDE.md" || fail "global install lost the profile's own 
 grep -qx '@AGENTS.md' "$gp/CLAUDE.md" || fail "global install did not import the preferences"
 grep -q '"theme": "dark"' "$gp/settings.json" || fail "global install dropped an existing setting"
 grep -qF 'Read(./.env)' "$gp/settings.json" || fail "global install dropped an existing deny rule"
-grep -qF 'Bash(rm -rf *)' "$gp/settings.json" || fail "global install did not add the deny rules"
 grep -q '"commit": ""' "$gp/settings.json" || fail "global install did not turn attribution off"
 ./global.sh "$gp" > /dev/null || fail "global check failed on a fresh install"
 printf 'Branch prefix: me/\n' >> "$gp/AGENTS.local.md"
