@@ -541,4 +541,36 @@ if [ -n "$old_p" ] && ! git cat-file blob "$old_p:templates/python/tests/testing
   ./doctor.sh "$tmp/dt" | grep -q 'matches the current template (BACKFILL aside)' || fail "re-stamped plugin still reads as drift"
 fi
 
-echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap, global"
+# --- swift preset: stamp, keep an existing manifest, and the doctor's strictness checks -
+# A fresh stamp with a conforming test reads clean; a lenient manifest, a lint without
+# --strict, a test file without a layer and a test without its opening each WARN, never FAIL.
+git init -q "$tmp/sw"
+./init.sh -l swift "$tmp/sw" > /dev/null || fail "init.sh (swift) errored"
+for f in Makefile .swift-format Package.swift; do
+  [ -f "$tmp/sw/$f" ] || fail "swift stamp missing $f"
+done
+mkdir -p "$tmp/sw/Tests/AppTests"
+printf 'import Testing\n\n@Test("Input: a. Output: b. Catches: c.")\nfunc a() {}\n' > "$tmp/sw/Tests/AppTests/A_unit.swift"
+git -C "$tmp/sw" add -A
+out=$(./doctor.sh "$tmp/sw") || fail "doctor FAILed on a fresh swift stamp"
+echo "$out" | grep -q 'Package.swift fails the build on any warning' || fail "doctor did not pass the stamped manifest"
+echo "$out" | grep -q 'swift format lint with --strict' || fail "doctor did not pass the stamped lint verb"
+echo "$out" | grep -q 'every Swift test file names its layer' || fail "doctor did not pass a suffixed swift test"
+echo "$out" | grep -q 'every Swift test names its input' || fail "doctor did not pass an opened swift test"
+echo "$out" | grep -q 'no multi-line comment blocks' || fail "the swift templates trip the comment scan"
+printf '// swift-tools-version: 6.0\nimport PackageDescription\nlet package = Package(name: "Own")\n' > "$tmp/sw/Package.swift"
+out=$(./init.sh -l swift "$tmp/sw") || fail "init.sh errored on a repo with its own manifest"
+echo "$out" | grep -q 'kept       existing Package.swift' || fail "init.sh compared an existing manifest against the starter"
+grep -q 'name: "Own"' "$tmp/sw/Package.swift" || fail "init.sh overwrote an existing manifest"
+printf 'import Testing\n\n@Test func b() {}\n' > "$tmp/sw/Tests/AppTests/B.swift"
+printf 'import Testing\n\n@Test("Input: a. Output: b. Catches: c.")\nfunc c() {}\n\n@Test func d() {}\n' > "$tmp/sw/Tests/AppTests/C_unit.swift"
+printf 'func helper() {}\n' > "$tmp/sw/Tests/AppTests/Support.swift"
+sed 's/ --strict//' templates/swift/Makefile > "$tmp/sw/Makefile"
+git -C "$tmp/sw" add -A
+out=$(./doctor.sh "$tmp/sw") || fail "doctor FAILed on swift drift (it must only WARN)"
+echo "$out" | grep -q 'does not treat warnings as errors' || fail "doctor missed a lenient manifest"
+echo "$out" | grep -q 'lint without --strict' || fail "doctor missed a lint without --strict"
+echo "$out" | grep -q '1 Swift test file(s) name no layer' || fail "doctor missed a swift test without a layer, or counted a helper"
+echo "$out" | grep -q '2 Swift test file(s) hold a test whose name lacks' || fail "doctor missed a swift test without its opening"
+
+echo "PASS  smoke: stamp, hooks, scanners, doctor, gate-cache, fleet, skill, bootstrap, global, swift"

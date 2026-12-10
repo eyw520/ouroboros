@@ -48,7 +48,7 @@ tell the user why) when the repo is:
 
 ## Phase 3 — Stamp
 
-`<ouroboros>/init.sh [-t types] [-s scopes] [-l python|node|none] [-c] <target>`
+`<ouroboros>/init.sh [-t types] [-s scopes] [-l python|node|swift|none] [-c] <target>`
 
 - It installs only missing files and wires `core.hooksPath`. `DIFFERS` lines
   are yours to reconcile by hand — never blind-overwrite a repo's own file.

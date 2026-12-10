@@ -4,7 +4,7 @@ Agent-forward: this repo is added to sessions so an agent can drive repo houseke
 Route by request:
 
 - **Standardize/audit a repo** → `./doctor.sh <repo>`, then the `adopt` skill (`/adopt <repo>`).
-  `./init.sh [-t types] [-s scopes] [-l python|node|none] [-c] <repo>` is the mechanical stamp (install-if-missing only).
+  `./init.sh [-t types] [-s scopes] [-l python|node|swift|none] [-c] <repo>` is the mechanical stamp (install-if-missing only).
 - **Seed from inside a target repo** → the `seed` skill (`/seed`); locates this checkout through its user-level symlink and runs adopt against the cwd.
   `make skill` wires the whole kit (seed + adopt/harvest/spinup) user-level so it runs ambient without `/add-dir`; `bootstrap.sh` clones-then-wires on a fresh machine.
 - **Install or audit the working preferences on a machine** → `./global.sh` (read-only check) and `./global.sh install [config-dir...]` (`make global`).

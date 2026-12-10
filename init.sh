@@ -5,7 +5,7 @@
 set -e
 
 usage() {
-  echo "Usage: init.sh [-t types] [-s scopes] [-l python|node|none] [-c] <target-repo>"
+  echo "Usage: init.sh [-t types] [-s scopes] [-l python|node|swift|none] [-c] <target-repo>"
   echo "  -t  pipe-separated commit types   (default: feat|fix|docs|chore|clean|revert)"
   echo "  -s  pipe-separated commit scopes  (default: empty = scopeless '<type>: ...')"
   echo "  -l  language preset for Makefile and tool configs (default: none)"
@@ -97,6 +97,16 @@ case "$lang" in
     ;;
   node)
     install "$tpl/node/Makefile" "Makefile"
+    ;;
+  swift)
+    install "$tpl/swift/Makefile" "Makefile"
+    install "$tpl/swift/swift-format" ".swift-format"
+    # A manifest names the repo's own targets, so an existing one is never compared against the starter.
+    if [ -f "$target/Package.swift" ]; then
+      echo "kept       existing Package.swift (give every target the strict settings block from the starter manifest)"
+    else
+      install "$tpl/swift/Package.swift" "Package.swift"
+    fi
     ;;
   none) ;;
   *) echo "ERROR: unknown language preset '$lang'."; usage ;;

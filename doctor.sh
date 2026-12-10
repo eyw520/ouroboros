@@ -222,7 +222,7 @@ if [ -n "$mk" ]; then
     warn "make test missing — if check already runs tests, alias it; if the repo has no tests, that is the real gap"
   fi
 else
-  warn "no Makefile — map the verb contract onto the repo's toolchain (templates/python|node/Makefile)"
+  warn "no Makefile — map the verb contract onto the repo's toolchain (templates/python|node|swift/Makefile)"
 fi
 
 # --- Testing policy ------------------------------------------------------------
@@ -370,6 +370,54 @@ for pj in "$target"/package.json "$target"/*/package.json; do
     warn "${pj#"$target"/} runs prettier with --cache, whose stale entries can pass a failing check (DECISIONS.md has the recipe)"
   fi
 done
+
+# --- Swift strictness ----------------------------------------------------------
+# No test plugin holds Swift tests to their layer and opening string, so the
+# doctor reads both from the files; all of it applies wherever a manifest exists.
+manifest="$target/Package.swift"
+if [ -f "$manifest" ]; then
+  if grep -q 'treatAllWarnings(as: *\.error)' "$manifest"; then
+    pass "Package.swift fails the build on any warning"
+  else
+    warn "Package.swift does not treat warnings as errors — a warning that never fails never gets fixed (templates/swift/Package.swift has the settings block)"
+  fi
+  if [ -f "$target/.swift-format" ]; then
+    pass ".swift-format present"
+  else
+    warn "no .swift-format — lint runs on the formatter's lenient defaults (init.sh -l swift installs it)"
+  fi
+  if [ -n "$mk" ]; then
+    lint_cmd=$(grep -E 'swift[ -]format lint' "$mk" || true)
+    case "$lint_cmd" in
+      "") warn "Makefile never runs swift format lint — formatting and lint rules go unchecked (templates/swift/Makefile)" ;;
+      *--strict*) pass "Makefile runs swift format lint with --strict" ;;
+      *) warn "Makefile runs swift format lint without --strict — findings print and pass" ;;
+    esac
+  fi
+  swift_tests=$(git -C "$target" ls-files | grep -E '(^|/)Tests/.*\.swift$' | while IFS= read -r f; do
+    grep -qE '@Test|XCTestCase' "$target/$f" 2>/dev/null && printf '%s\n' "$f"
+  done)
+  if [ -n "$swift_tests" ]; then
+    loose=$(printf '%s\n' "$swift_tests" | grep -vE '_(unit|integration|feature|sweep|live)\.swift$' || true)
+    if [ -n "$loose" ]; then
+      warn "$(printf '%s\n' "$loose" | grep -c .) Swift test file(s) name no layer (_unit, _integration, _feature, _sweep, _live) (first 5):"
+      printf '%s\n' "$loose" | head -5 | sed 's/^/      /'
+    else
+      pass "every Swift test file names its layer"
+    fi
+    unopened=$(printf '%s\n' "$swift_tests" | while IFS= read -r f; do
+      tests=$(grep -cE '^[[:space:]]*@Test' "$target/$f")
+      [ "$(grep -c 'Input:' "$target/$f")" -ge "$tests" ] && [ "$(grep -c 'Catches:' "$target/$f")" -ge "$tests" ] \
+        || printf '%s\n' "$f"
+    done)
+    if [ -n "$unopened" ]; then
+      warn "$(printf '%s\n' "$unopened" | grep -c .) Swift test file(s) hold a test whose name lacks Input: or Catches: — put them in the @Test display name (first 5):"
+      printf '%s\n' "$unopened" | head -5 | sed 's/^/      /'
+    else
+      pass "every Swift test names its input and the mistake it catches"
+    fi
+  fi
+fi
 
 # --- Vercel ignore step --------------------------------------------------------
 for vj in $(git -C "$target" ls-files -- 'vercel.json' '*/vercel.json' 2>/dev/null); do
