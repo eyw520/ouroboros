@@ -39,7 +39,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
   Some repos drop the scope; `.githooks/commit-msg` is the source of truth for exact types and scopes.
 - Base types: feat, fix, docs, chore, clean, revert. Repos may extend.
 - Backtick code identifiers and filenames in the subject.
-- One logical change per commit (one fix, one feature); a snapshot or doc truth-keeping edit rides the commit that caused it.
+- One logical change per commit (one fix, one feature, one phase); a snapshot or doc truth-keeping edit rides the commit that caused it.
 - For a bug fix, land the failing test with the fix.
 - Commit locally and stop: nothing is pushed before the operator reviews it, unless they say otherwise in the session.
 - Parallel work lands on the default branch by rebase and fast-forward, never a merge commit.

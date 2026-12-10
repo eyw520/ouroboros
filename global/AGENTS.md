@@ -43,4 +43,4 @@ A repository's own conventions and hooks override this file; where they are sile
 - Every project is one self-contained module: a fresh clone and a reader with little context can understand it and use the tooling they prefer.
 - A repository names no coding agent and no other repository; anything specific to one tool sits in a single thin adapter.
 - A repository says only what is true now: no dates, logs or handoffs, and its history lives in commit subjects.
-- Everything is self-describing: name work for what it is, never by an ordinal such as a phase, round or step number.
+- Everything is self-describing: name work for what it is, never by a number such as phase 2, round 3 or step 4.
