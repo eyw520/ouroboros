@@ -76,6 +76,19 @@ chmod -x "$tmp/repo/.githooks/pre-commit"
 ./doctor.sh "$tmp/repo" > /dev/null 2>&1 && fail "doctor passed a non-executable pre-commit"
 chmod +x "$tmp/repo/.githooks/pre-commit"
 
+# --- doctor: replays subjects from inside the target ---------------------------
+# A hook that derives its scopes from its own repository must see that repository.
+git init -q "$tmp/dyn"
+./init.sh -l none "$tmp/dyn" > /dev/null || fail "init.sh (dyn) errored"
+mkdir "$tmp/dyn/areas" && touch "$tmp/dyn/areas/core"
+cat > "$tmp/dyn/.githooks/commit-msg" <<'HOOK'
+#!/bin/sh
+[ -f "$(git rev-parse --show-toplevel)/areas/core" ] || exit 1
+HOOK
+git -C "$tmp/dyn" add -A && git -C "$tmp/dyn" -c user.name=t -c user.email=t@t commit -qm "feat: Seed." --no-verify
+out=$(./doctor.sh "$tmp/dyn" 2>&1)
+echo "$out" | grep -q 'commit subjects all satisfy the hook' || fail "doctor replayed subjects outside the target"
+
 # --- secret-scan: staged and tracked ------------------------------------------
 printf 'key=AKIAABCDEFGHIJKLMNOP\n' > "$tmp/repo/leak.txt"
 git -C "$tmp/repo" add leak.txt

@@ -143,7 +143,7 @@ if [ -f "$hook" ] && [ -x "$hook" ] && [ "$(git -C "$target" rev-list --count HE
   bad=0
   while IFS= read -r s; do
     printf '%s\n' "$s" > "$tmp_subj"
-    "$hook" "$tmp_subj" >/dev/null 2>&1 || bad=$((bad + 1))
+    (cd "$target" && ./.githooks/commit-msg "$tmp_subj") >/dev/null 2>&1 || bad=$((bad + 1))
   done < "$tmp_list"
   rm -f "$tmp_subj" "$tmp_list"
   if [ "$bad" -eq 0 ]; then
