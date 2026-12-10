@@ -25,8 +25,7 @@ A repository's own conventions and hooks override this file; where they are sile
 ## Testing
 
 - Use judgement and run the smallest set of tests the change reaches; over-testing is a cost, not caution.
-- The commit hook is the verification: never run by hand a gate that a hook is about to run.
-- Without a hook, run that smallest set once.
+- Never pay for the same check twice: what passed on a tree is not run again on that tree, by hand or by a hook.
 - Skip a hook's gate only for a commit whose failing case you fixed and re-ran on its own, and prefer a switch that skips just the gate to one that skips every hook.
 - Never skip a hook to get past a failure you have not fixed.
 

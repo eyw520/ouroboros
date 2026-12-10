@@ -15,7 +15,7 @@ When this file and an enforcing hook disagree, the hook wins — fix whichever i
 
 ## The gate
 
-- `make check` is the gate: lint + format check + typecheck + tests. The pre-commit hook runs it, so the commit is the verification — never run it by hand ahead of a commit.
+- `make check` is the gate: lint + format check + typecheck + tests. The pre-commit hook runs it and remembers the tree that passed, so the same gate is never paid for twice.
 - `make fmt` auto-fixes what the gate would flag.
 - `make dev` once on a fresh clone: installs dependencies and wires the git hooks; dormant until then.
 - The pre-commit hook runs the secret scan and the gate, cached by tree hash; CI still runs the gate.
