@@ -32,6 +32,7 @@ A repository's own conventions and hooks override this file; where they are sile
 ## Branches
 
 - Work in a worktree on its own branch, and push non-default branches freely.
+- Create a worktree under `~/.worktrees/<project>/<name>`, never beside the project: a folder of projects holds one entry per project.
 - The main checkout is the golden state I audit: land there by rebasing onto it and fast-forwarding, never with a merge commit.
 - Push the default branch only where the repository says to.
 
