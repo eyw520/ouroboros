@@ -151,6 +151,17 @@ git -C "$tmp/repo2" add leak.txt
 git -C "$tmp/repo2" rm -q -f --cached leak.txt
 rm "$tmp/repo2/leak.txt"
 
+# --- pre-commit: the gate runs without git's own environment -------------------
+git init -q "$tmp/env"
+./init.sh -l none "$tmp/env" > /dev/null || fail "init.sh (env) errored"
+cat > "$tmp/env/Makefile" <<'MAKEFILE'
+check:
+	@echo "index=$${GIT_INDEX_FILE-unset} staged=$$STAGED_FILES" > gate.log
+MAKEFILE
+git -C "$tmp/env" add Makefile
+(cd "$tmp/env" && GIT_INDEX_FILE="$PWD/.git/index" ./.githooks/pre-commit > /dev/null 2>&1) || fail "env: hook run failed"
+grep -q 'index=unset staged=Makefile' "$tmp/env/gate.log" || fail "env: the gate inherited git's environment or lost the staged names"
+
 # --- pre-commit: a Makefile with check-staged gets the scoped gate --------------
 # The hook runs `make check-staged` when the Makefile defines it, else `make check`.
 git init -q "$tmp/cs2"

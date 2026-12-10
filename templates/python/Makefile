@@ -9,12 +9,15 @@ SHARED_INPUTS := ^(pyproject\.toml|uv\.lock|\.python-version|pytest\.ini|Makefil
 # The gate: CI runs all of it, and the pre-commit hook runs it or `check-staged`.
 check: lint types test
 
+# The staged paths: from the hook when it ran the gate without git's own environment, else from the index.
+STAGED = printf '%s\n' "$${STAGED_FILES-$$(git diff --cached --name-only)}"
+
 # Paths no check reads: a commit that stages nothing else runs no gate. Anything unlisted runs it.
 INERT := ^(\.gitignore|\.gitattributes|\.editorconfig|LICENSE[^/]*|\.github/.*|\.githooks/.*|.*\.md)$$
 
 # The pre-commit gate: lint and types in full (each caches), and only the tests the staged change can reach.
 check-staged:
-	@if ! git diff --cached --name-only | grep -qvE '$(INERT)'; then echo "check-staged: nothing staged that a check reads"; \
+	@if ! $(STAGED) | grep -qvE '$(INERT)'; then echo "check-staged: nothing staged that a check reads"; \
 	else $(MAKE) lint types test-staged; fi
 
 lint:
@@ -30,7 +33,7 @@ test:
 # Only the tests a change can reach: pytest-testmon selects by the code each test last ran (`uv add --dev
 # pytest-testmon` and gitignore `.testmondata` once the suite is slow enough to matter); without it, everything runs.
 test-staged:
-	@if git diff --cached --name-only | grep -qE '$(SHARED_INPUTS)'; then \
+	@if $(STAGED) | grep -qE '$(SHARED_INPUTS)'; then \
 	  echo "test-staged: a shared input changed; running every test"; $(MAKE) test; \
 	elif uv run python -c 'import testmon' 2>/dev/null; then uv run pytest -q --testmon; \
 	else echo "test-staged: pytest-testmon not installed; running every test"; $(MAKE) test; fi

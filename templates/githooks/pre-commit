@@ -47,7 +47,10 @@ fi
 
 gate=check
 if grep -qE '^check-staged:' Makefile makefile 2>/dev/null; then gate=check-staged; fi
-make "$gate" || exit 1
+# Git hands a hook its own plumbing environment, which a test that starts git in a scratch repository would inherit and turn on this repository's index: the gate runs without it and reads the staged names from STAGED_FILES.
+STAGED_FILES=$(git diff --cached --name-only)
+export STAGED_FILES
+( unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_PREFIX; make "$gate" ) || exit 1
 
 if [ -n "$tree" ] && worktree_matches_index; then
   printf '%s\n' "$tree" > "$cache"
