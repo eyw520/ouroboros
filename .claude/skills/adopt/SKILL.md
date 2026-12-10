@@ -110,7 +110,7 @@ Fresh-checkout pitfalls that pass locally and fail in CI — probe each:
 
 A pre-existing red gate: fix it as its **own** commit(s) *before* the adoption
 commit, so every commit lands gate-green. Large pre-existing debt (dozens of
-type errors): don't absorb it — where the check can carry a shrinking allowlist
+type errors) is too much to fix in passing and is still never ignored — where the check can carry a shrinking allowlist
 (PATTERNS.md), list the offenders so new code is held from day one; otherwise
 scope CI down (`make check` without `typecheck`), leave a comment naming the
 debt, and report it.

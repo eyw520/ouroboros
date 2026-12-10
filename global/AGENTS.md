@@ -11,6 +11,7 @@ A repository's own conventions and hooks override this file; where they are sile
 - Publish nothing to a hosted service unless asked; documents and briefs are local text.
 - On a policy call, take the option you recommend, record it as a standing rule where the repository keeps its decisions, and carry on.
 - Verify the live state of a pull request, build or release before stating it.
+- A bug or failing check you come across is yours to fix, whether or not your change caused it: fix it as its own commit, pausing the task if you must, and tell me why.
 
 ## Changes
 
