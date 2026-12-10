@@ -71,6 +71,7 @@ Ask. A restructure the operator did not size is one they will ask you to undo.
 ## Phase 6 — Give every directory its own map
 
 - A package's index file (`__init__`, `mod`, `index`) carries a docstring naming what each module in it is for, one dense line each. This is the artifact that makes a tree teach; a package that only groups files has done half the job.
+- Where a directory is only a folder to the build and has no index file to carry it, the map is a layout table in the README, one row per directory saying what it holds, with the direction the dependencies run stated beneath it.
 - **Do not turn index files into re-export façades.** That creates a second public surface to keep in sync and invites import cycles between sibling packages. Keep one public surface at the root, and let internal code import from the module that owns the name — explicit paths tell the reader where things live.
 - Propagate upward: a flat per-module table in the README collapses to one row per package, and the agent-facing conventions file gets a short code map pointing at it. A map that disagrees with the tree is worse than no map, so these ride the commit that moved the files.
 
